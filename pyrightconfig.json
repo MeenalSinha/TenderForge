@@ -1,0 +1,21 @@
+{
+  "include": [
+    "backend",
+    "tests",
+    "scripts"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/__pycache__",
+    ".venv"
+  ],
+  "extraPaths": [
+    ".",
+    "backend",
+    "backend/app",
+    "tests",
+    "scripts"
+  ],
+  "reportMissingImports": "none",
+  "reportMissingTypeStubs": false
+}

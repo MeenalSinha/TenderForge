@@ -1,0 +1,40 @@
+# Pyrefly Static Analysis Configuration
+project-includes = [
+    "backend/**/*.py",
+    "tests/**/*.py",
+    "scripts/**/*.py"
+]
+project-excludes = [
+    "**/__pycache__",
+    "**/.venv",
+    "**/node_modules"
+]
+
+search-path = [
+    ".",
+    "backend",
+    "backend/app",
+    "tests",
+    "scripts"
+]
+
+site-package-path = [
+    "C:/Users/Meenal Sinha/AppData/Local/Programs/Python/Python314/Lib/site-packages",
+    "C:/Users/Meenal Sinha/AppData/Roaming/Python/Python314/site-packages"
+]
+
+ignore-missing-imports = [
+    "sqlalchemy.*",
+    "playwright.*",
+    "pytest.*",
+    "fastapi.*",
+    "pydantic.*",
+    "uvicorn.*",
+    "jose.*",
+    "passlib.*",
+    "alembic.*",
+    "starlette.*"
+]
+
+[errors]
+missing-import = "ignore"
