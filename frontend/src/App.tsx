@@ -24,6 +24,10 @@ import { HumanApprovalView } from './components/views/HumanApprovalView';
 import { DeliverablesView } from './components/views/DeliverablesView';
 import { BidReadinessView } from './components/views/BidReadinessView';
 import { BidOutcomeWorkspaceView } from './components/views/BidOutcomeWorkspaceView';
+import { PortfolioIntelligenceView } from './components/views/PortfolioIntelligenceView';
+import { EnterpriseIntegrationsView } from './components/views/EnterpriseIntegrationsView';
+import { GovernanceAdminView } from './components/views/GovernanceAdminView';
+import { OperationalReadinessView } from './components/views/OperationalReadinessView';
 import { SwitchWarRoomView } from './components/views/SwitchWarRoomView';
 import { AgentActivityView } from './components/views/AgentActivityView';
 import { WorkflowHistoryView } from './components/views/WorkflowHistoryView';
@@ -762,6 +766,22 @@ export default function App() {
 
           {activeTab === 'bid_outcomes' && (selectedOrgId || organizations[0]?.id) && (
             <BidOutcomeWorkspaceView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          )}
+
+          {activeTab === 'portfolio_intelligence' && (selectedOrgId || organizations[0]?.id) && (
+            <PortfolioIntelligenceView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          )}
+
+          {activeTab === 'enterprise_integrations' && (selectedOrgId || organizations[0]?.id) && (
+            <EnterpriseIntegrationsView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          )}
+
+          {activeTab === 'governance_admin' && (selectedOrgId || organizations[0]?.id) && (
+            <GovernanceAdminView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          )}
+
+          {activeTab === 'operational_readiness' && (selectedOrgId || organizations[0]?.id) && (
+            <OperationalReadinessView organizationId={selectedOrgId || organizations[0]?.id || ''} />
           )}
 
           {activeTab === 'bid_learning' && (

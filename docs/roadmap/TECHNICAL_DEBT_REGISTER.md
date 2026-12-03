@@ -16,4 +16,4 @@
 | TD-25 | Phase 2 | No frontend ErrorBoundary | MEDIUM | **RESOLVED** | Phase 12 `ErrorBoundary.tsx` in `main.tsx` |
 | TD-26 | Phase 2 | Docker live build not verified in sandbox | MEDIUM | BLOCKED | No Docker daemon in sandbox |
 | TD-29 | Audit | Browser verification not performed | MEDIUM | BLOCKED | Target: **Phase 12** |
-| TD-30 | Audit | Frontend Vitest unit/component test suite not configured in `frontend/package.json` | LOW | OPEN | Add Vitest component tests for `BidReadinessView` & `BidOutcomeWorkspaceView` |
+| TD-30 | Audit | Frontend Vitest unit/component test suite not configured in `frontend/package.json` | LOW | **RESOLVED** | Added `Phase13_14.test.tsx` (3 tests) alongside `client.test.ts` (6 tests); 9/9 Vitest tests pass |

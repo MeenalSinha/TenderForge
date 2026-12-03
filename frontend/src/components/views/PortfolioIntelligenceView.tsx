@@ -1,0 +1,138 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React, { useCallback, useEffect, useState } from 'react';
+import { Briefcase, AlertTriangle, TrendingUp, Info } from 'lucide-react';
+import { apiRequest } from '../../api/client';
+
+interface PortfolioIntelligenceViewProps {
+  organizationId: string;
+}
+
+export const PortfolioIntelligenceView: React.FC<PortfolioIntelligenceViewProps> = ({
+  organizationId,
+}) => {
+  const [intel, setIntel] = useState<any>(null);
+  const [plan, setPlan] = useState<any>(null);
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
+    if (!organizationId) return;
+    setError(null);
+    const catParam = categoryFilter.trim() ? `&category=${encodeURIComponent(categoryFilter.trim())}` : '';
+    const [iRes, pRes] = await Promise.all([
+      apiRequest(`/portfolio/organization/intelligence?organization_id=${organizationId}${catParam}`),
+      apiRequest(`/portfolio/organization/strategic-plan?organization_id=${organizationId}`),
+    ]);
+    if (iRes.success && iRes.data) {
+      setIntel(iRes.data);
+    } else if (!iRes.success) {
+      setError(iRes.message || 'Failed to load organization portfolio intelligence.');
+    }
+    if (pRes.success && pRes.data) {
+      setPlan(pRes.data);
+    }
+  }, [organizationId, categoryFilter]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-700/60 pb-4">
+        <div>
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <Briefcase className="w-5 h-5 text-cyan-400" />
+            Portfolio Intelligence &amp; Strategic Planning
+          </h2>
+          <p className="text-xs text-slate-400 mt-1">
+            Organization-wide pipeline, verified vs unverified outcomes, deadline conflicts, and gate-safe prioritization.
+          </p>
+        </div>
+        <input
+          type="text"
+          placeholder="Filter by category"
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="px-3 py-1.5 bg-navy-900 border border-navy-700 rounded-xl text-xs text-white"
+        />
+      </div>
+
+      {error && (
+        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300">
+          {error}
+        </div>
+      )}
+
+      {!intel ? (
+        <div className="p-6 bg-navy-850 border border-navy-700/60 rounded-2xl text-xs text-slate-400">
+          Loading portfolio intelligence...
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="p-4 bg-navy-900 border border-navy-700/60 rounded-xl flex items-start gap-2 text-xs text-slate-300">
+            <Info className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+            <span>{intel.forecasting?.disclosure}</span>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+            <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
+              <div className="text-slate-400">Total / Active Bids</div>
+              <div className="text-lg font-bold text-white mt-1">
+                {intel.total_tenders} / {intel.active_bids_count}
+              </div>
+            </div>
+            <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
+              <div className="text-slate-400">Win Rate (Won / Decided)</div>
+              <div className="text-lg font-bold text-emerald-400 mt-1">
+                {intel.outcomes?.win_rate_percentage}% (N={intel.outcomes?.eligible_decided})
+              </div>
+            </div>
+            <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
+              <div className="text-slate-400">Verified / Unverified Outcomes</div>
+              <div className="text-lg font-bold text-white mt-1">
+                {intel.outcomes?.verified_official} / {intel.outcomes?.unverified}
+              </div>
+            </div>
+            <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
+              <div className="text-slate-400">Open Tasks / Critical Amends</div>
+              <div className="text-lg font-bold text-amber-300 mt-1">
+                {intel.readiness_and_exposure?.open_human_tasks} / {intel.readiness_and_exposure?.unacknowledged_critical_amendments}
+              </div>
+            </div>
+          </div>
+
+          {plan && (
+            <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl space-y-3 text-xs">
+              <div className="font-bold text-white flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-cyan-400" />
+                Strategic Bid Plan ({plan.active_bids_count} active pursuits)
+              </div>
+              {plan.concentration_warnings?.map((w: string, i: number) => (
+                <div key={i} className="flex items-center gap-2 text-amber-300">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{w}</span>
+                </div>
+              ))}
+              {plan.deadline_conflicts?.length > 0 && (
+                <div className="text-rose-300">
+                  {plan.deadline_conflicts.length} deadline conflict(s) detected within 48 hours.
+                </div>
+              )}
+              <div className="space-y-1.5">
+                {plan.prioritized_bids?.slice(0, 10).map((b: any) => (
+                  <div key={b.tender_id} className="flex items-center justify-between p-2 bg-navy-900 rounded-lg">
+                    <span className="text-white font-medium">{b.title}</span>
+                    <span className={`font-mono ${b.eligibility_gates_passed ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {b.eligibility_gates_passed ? `ELIGIBLE (${b.evaluation_score})` : 'GATE_FAILED'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

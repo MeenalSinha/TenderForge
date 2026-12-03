@@ -57,3 +57,16 @@
   - `AUD-08-001` (MEDIUM): `OpportunityMatchingService.evaluate_opportunity()` enforces `opp.organization_id == organization_id`.
   - `AUD-12-001` (LOW): `POST /api/v1/tasks` enforces `resolve_tender` on `tender_id`; `BidReadinessService` filters `HumanTask` by `organization_id`.
 - **New Verification Results:** `169 passed` (`pytest tests -q`), `ruff check` 0 errors, frontend `eslint` (`LINT=0`), `tsc --noEmit` (`TSC=0`), `vite build` (`BUILD=0`).
+
+---
+
+## 2026-12-03 — Phases 15–19 Implementation & Verification
+- **Pre-Upgrade Gate:** `PASS — BOTH PHASES FIXED AND VERIFIED` (`docs/audits/phases-13-14-pre-upgrade/PHASE_13_14_GATE_DECISION.md`).
+- **Phases Implemented & Verified:**
+  - **Phase 15:** Organization-level portfolio intelligence, breakdowns, conversion disclosures, deadline conflicts, concentration warnings, gate-safe prioritization (`PortfolioService`, `PortfolioIntelligenceView.tsx`).
+  - **Phase 16:** Enterprise integrations, hashed API keys (`tf_live_*`), HMAC-SHA256 signed webhooks with replay protection & dead-lettering, CSV/JSON import preview & partial error reporting (`EnterpriseIntegrationService`, `integrations.py`, `EnterpriseIntegrationsView.tsx`).
+  - **Phase 17:** Versioned governance policies, SoD self-approval prevention, time-bounded delegations, SHA-256 hash-chained `GovernanceAuditEvent`, legal holds, layered control mappings (`GovernanceService`, `governance.py`, `GovernanceAdminView.tsx`).
+  - **Phase 18:** `TenantTTLCache`, admin-only operational diagnostics, checksummed backup & isolated temp-dir restore verification (`OperationsService`, `operations.py`).
+  - **Phase 19:** Release preflight (`get_release_preflight`), `OperationalReadinessView.tsx`, `.github/workflows/ci.yml`, Vitest component suite (`Phase13_14.test.tsx`, resolving `TD-30`).
+- **Migration:** Added `backend/alembic/versions/010_phase16_18_enterprise_platform.py` (verified `upgrade`/`downgrade`/`re-upgrade` on SQLite).
+- **Verification:** `173 passed` (`pytest tests -q`), `ruff check` (`0` violations), Vitest (`9/9`), `eslint` (`0`), `tsc --noEmit` (`0`), `vite build` clean.

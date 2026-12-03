@@ -1265,3 +1265,173 @@ class BidLearningRecommendation(Base):
 
 
 
+
+
+# ---------------------------------------------------------------------------
+# Phase 16 Models: Enterprise Integrations, API Keys & Signed Webhooks
+# ---------------------------------------------------------------------------
+
+class EnterpriseIntegration(Base):
+    __tablename__ = "enterprise_integrations"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(255), nullable=False)
+    category = Column(String(64), nullable=False)  # erp, crm, dms, idp, bi, procurement
+    endpoint_url = Column(String(1024), nullable=True)
+    auth_strategy = Column(String(64), default="api_key", nullable=False)
+    scopes_json = Column(JSON, default=list, nullable=False)
+    timeout_seconds = Column(Integer, default=15, nullable=False)
+    max_retries = Column(Integer, default=3, nullable=False)
+    health_status = Column(String(32), default="untested", nullable=False)  # untested, healthy, degraded, failed
+    last_synced_at = Column(DateTime, nullable=True)
+    last_error = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class IntegrationApiKey(Base):
+    __tablename__ = "integration_api_keys"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(255), nullable=False)
+    key_prefix = Column(String(16), nullable=False)
+    key_hash = Column(String(64), nullable=False, unique=True)
+    scopes_json = Column(JSON, default=list, nullable=False)
+    status = Column(String(32), default="active", nullable=False)  # active, revoked, expired
+    expires_at = Column(DateTime, nullable=True)
+    revoked_at = Column(DateTime, nullable=True)
+    created_by_user_id = Column(String(36), nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class WebhookSubscription(Base):
+    __tablename__ = "webhook_subscriptions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    target_url = Column(String(1024), nullable=False)
+    event_types_json = Column(JSON, default=list, nullable=False)
+    secret_hash = Column(String(64), nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    revoked_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class WebhookDelivery(Base):
+    __tablename__ = "webhook_deliveries"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    subscription_id = Column(String(36), ForeignKey("webhook_subscriptions.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_type = Column(String(128), nullable=False)
+    idempotency_key = Column(String(128), nullable=False)
+    payload_json = Column(JSON, default=dict, nullable=False)
+    signature_header = Column(String(128), nullable=False)
+    delivery_status = Column(String(32), default="pending", nullable=False)  # pending, delivered, failed, dead_letter
+    attempt_count = Column(Integer, default=0, nullable=False)
+    response_status = Column(Integer, nullable=True)
+    last_error = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    delivered_at = Column(DateTime, nullable=True)
+
+
+# ---------------------------------------------------------------------------
+# Phase 17 Models: Governance Policies, Delegations, Legal Holds, Audit Chain
+# ---------------------------------------------------------------------------
+
+class GovernancePolicy(Base):
+    __tablename__ = "governance_policies"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    policy_name = Column(String(128), nullable=False)
+    version_number = Column(Integer, default=1, nullable=False)
+    rules_json = Column(JSON, default=dict, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    changed_by_user_id = Column(String(36), nullable=True)
+    change_reason = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class RoleDelegation(Base):
+    __tablename__ = "role_delegations"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    delegator_user_id = Column(String(36), nullable=False)
+    delegate_user_id = Column(String(36), nullable=False)
+    delegated_role = Column(String(64), nullable=False)
+    scope = Column(String(128), default="organization", nullable=False)
+    starts_at = Column(DateTime, default=utcnow, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    revoked_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class LegalHold(Base):
+    __tablename__ = "legal_holds"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    resource_type = Column(String(64), nullable=False)
+    resource_id = Column(String(64), nullable=False)
+    reason = Column(Text, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    placed_by_user_id = Column(String(36), nullable=False)
+    released_by_user_id = Column(String(36), nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    released_at = Column(DateTime, nullable=True)
+
+
+class GovernanceAuditEvent(Base):
+    __tablename__ = "governance_audit_events"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_user_id = Column(String(36), nullable=True)
+    action = Column(String(128), nullable=False)
+    resource_type = Column(String(64), nullable=False)
+    resource_id = Column(String(64), nullable=False)
+    before_values = Column(JSON, nullable=True)
+    after_values = Column(JSON, nullable=True)
+    correlation_id = Column(String(64), nullable=True)
+    reason = Column(Text, nullable=True)
+    prev_event_hash = Column(String(64), nullable=False)
+    event_hash = Column(String(64), nullable=False)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class ComplianceControlMapping(Base):
+    __tablename__ = "compliance_control_mappings"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    framework = Column(String(64), nullable=False)
+    control_id = Column(String(64), nullable=False)
+    control_title = Column(String(255), nullable=False)
+    control_layer = Column(String(64), nullable=False)  # technical_control, org_policy, uploaded_evidence, human_attestation
+    status = Column(String(32), default="mapped", nullable=False)
+    evidence_id = Column(String(36), nullable=True)
+    attested_by_user_id = Column(String(36), nullable=True)
+    notes = Column(Text, nullable=True)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# Phase 18 Models: Backup & Restore Verification
+# ---------------------------------------------------------------------------
+
+class BackupVerificationRecord(Base):
+    __tablename__ = "backup_verification_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), nullable=True, index=True)
+    backup_type = Column(String(64), default="sqlite_and_storage", nullable=False)
+    archive_path = Column(String(512), nullable=False)
+    checksum_sha256 = Column(String(64), nullable=False)
+    restore_verified = Column(Boolean, default=False, nullable=False)
+    restore_notes = Column(Text, nullable=True)
+    created_by_user_id = Column(String(36), nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)

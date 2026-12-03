@@ -70,6 +70,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { id: 'portfolio', label: 'Tender Portfolio', icon: Briefcase },
+      { id: 'portfolio_intelligence', label: 'Portfolio Intelligence', icon: TrendingUp },
       { id: 'opportunities', label: 'Opportunity Discovery', icon: Compass },
     ],
   },
@@ -129,6 +130,9 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
       { id: 'org_profile', label: 'Organization Profile', icon: Building },
       { id: 'team', label: 'Team & Permissions', icon: Users },
+      { id: 'enterprise_integrations', label: 'Enterprise Integrations', icon: Share2 },
+      { id: 'governance_admin', label: 'Governance & Audit', icon: ShieldAlert },
+      { id: 'operational_readiness', label: 'Operational Readiness', icon: Activity },
       { id: 'settings', label: 'Settings', icon: Settings },
     ],
   },
