@@ -239,7 +239,7 @@ AssertionError: expected "spy" to be called with arguments: [ '/login' ]
 #### Scenario 8: Gitleaks Detects Secret
 ```
 Finding:   generic-api-key
-Secret:    sk-1234567890abcdef...
+Secret:    sk-REDACTED
 File:      backend/.env.example
 Line:      5
 ```
