@@ -11,7 +11,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from backend.app.infrastructure.database.models import Invitation, Organization, User
+from backend.app.infrastructure.database.models import Organization, User
 from backend.app.services.invitation_service import InvitationService
 
 

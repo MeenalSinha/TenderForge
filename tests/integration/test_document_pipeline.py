@@ -4,7 +4,8 @@ Integration Tests: Full Document Ingestion and Segmentation Pipeline.
 
 import pytest
 from sqlalchemy.orm import Session
-from backend.app.core.exceptions import DuplicateDocumentError, FileValidationException
+
+from backend.app.core.exceptions import DuplicateDocumentError
 from backend.app.infrastructure.database.models import Document, ExtractedContent
 from backend.app.services.document_service import DocumentService
 from tests.helpers import create_synthetic_pdf_bytes

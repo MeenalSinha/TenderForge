@@ -2,13 +2,13 @@
 Unit tests for Procurement Connectors, SSRF validation, and Connector Registry.
 """
 
+
 import pytest
-from datetime import datetime, timezone
-from backend.app.integrations.procurement.base_connector import BaseProcurementConnector, DiscoveredOpportunity
-from backend.app.integrations.procurement.manual_connector import ManualImportConnector
-from backend.app.integrations.procurement.open_tender_connector import OpenTenderApiConnector
-from backend.app.integrations.procurement.mock_sandbox_connector import MockSandboxConnector
+
 from backend.app.integrations.procurement.connector_registry import ConnectorRegistry
+from backend.app.integrations.procurement.manual_connector import ManualImportConnector
+from backend.app.integrations.procurement.mock_sandbox_connector import MockSandboxConnector
+from backend.app.integrations.procurement.open_tender_connector import OpenTenderApiConnector
 
 
 def test_ssrf_protection_blocks_internal_ips():

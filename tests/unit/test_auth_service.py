@@ -3,8 +3,13 @@ Unit tests for Authentication, Hashing, JWTs, and AuthService.
 """
 
 import pytest
+
 from backend.app.api.schemas.auth import UserRegisterRequest
-from backend.app.core.exceptions import AuthenticationException, ConflictException, ValidationException
+from backend.app.core.exceptions import (
+    AuthenticationException,
+    ConflictException,
+    ValidationException,
+)
 from backend.app.core.security_auth import (
     create_access_token,
     decode_access_token,

@@ -2,7 +2,7 @@
 Unit Tests: Centralized Configuration Engine.
 """
 
-from backend.app.core.config import Settings, settings
+from backend.app.core.config import settings
 
 
 def test_settings_load_defaults():

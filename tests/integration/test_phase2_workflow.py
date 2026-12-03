@@ -3,14 +3,12 @@ Integration tests for Phase 2 End-to-End Multi-Agent Workflow Orchestration.
 """
 
 import os
-from datetime import datetime, timezone
+
 import pytest
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
-    CompanyEvidence,
     Organization,
-    OrganizationProfile,
     Tender,
     TenderRequirement,
     Workspace,
@@ -41,7 +39,7 @@ def test_complete_phase2_multi_agent_workflow(db_session: Session):
     db_session.add(org)
     db_session.commit()
 
-    profile = evidence_svc.get_or_create_profile(
+    evidence_svc.get_or_create_profile(
         db=db_session,
         organization_id=org.id,
         profile_data={
@@ -55,7 +53,7 @@ def test_complete_phase2_multi_agent_workflow(db_session: Session):
     )
 
     # Ingest company evidence records
-    ev_turnover = evidence_svc.register_evidence(
+    evidence_svc.register_evidence(
         db=db_session,
         organization_id=org.id,
         title="Audited Financial Report FY 2024-2025",
@@ -67,7 +65,7 @@ def test_complete_phase2_multi_agent_workflow(db_session: Session):
         extracted_data={"average_turnover": 4966666},
     )
 
-    ev_iso = evidence_svc.register_evidence(
+    evidence_svc.register_evidence(
         db=db_session,
         organization_id=org.id,
         title="ISO 9001:2015 Quality Management System",
@@ -79,7 +77,7 @@ def test_complete_phase2_multi_agent_workflow(db_session: Session):
         tags=["iso 9001"],
     )
 
-    ev_proj = evidence_svc.register_evidence(
+    evidence_svc.register_evidence(
         db=db_session,
         organization_id=org.id,
         title="National Enterprise Cloud Backbone",
@@ -137,8 +135,8 @@ def test_complete_phase2_multi_agent_workflow(db_session: Session):
     # Step 4: ProofLink Matching Engine
     links = prooflink_svc.match_all_tender_requirements(db_session, tender.id, org.id)
     assert len(links) >= 3
-    for l in links:
-        assert l.match_status == ProofLinkStatus.VERIFIED
+    for link in links:
+        assert link.match_status == ProofLinkStatus.VERIFIED
 
     # Step 5: Compliance Assessment Engine
     matrix = compliance_svc.evaluate_tender_compliance(db_session, tender.id)

@@ -8,11 +8,13 @@ import os
 import shutil
 import tempfile
 from typing import Generator
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
+
 from backend.app.core.config import settings
 from backend.app.infrastructure.database.models import Base
 from backend.app.infrastructure.database.session import get_db

@@ -2,8 +2,6 @@
 Unit tests for Compliance Assessment Engine.
 """
 
-from datetime import datetime, timezone
-import pytest
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (

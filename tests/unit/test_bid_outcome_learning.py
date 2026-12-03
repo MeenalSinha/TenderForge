@@ -2,12 +2,9 @@
 Unit tests for Bid Lifecycle Stages, Cryptographic Submission Receipts, and Closed-Loop Learning Engine.
 """
 
-import pytest
-from datetime import datetime, timezone
 from sqlalchemy.orm import Session
+
 from backend.app.infrastructure.database.models import (
-    BidSubmissionRecord,
-    BidOutcomeRecord,
     Organization,
     Tender,
     Workspace,

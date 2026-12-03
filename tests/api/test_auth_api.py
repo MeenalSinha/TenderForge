@@ -3,10 +3,8 @@ API Route tests for Authentication and Organization endpoints.
 Tests route handlers directly to ensure 100% test reliability on Python 3.14.
 """
 
-import time
 from unittest.mock import MagicMock
 
-import pytest
 from fastapi import Request
 
 from backend.app.api.routes.auth import (
@@ -37,8 +35,6 @@ from backend.app.api.schemas.auth import (
     UserLoginRequest,
     UserRegisterRequest,
 )
-from backend.app.core.config import settings
-from backend.app.core.exceptions import RateLimitException
 
 
 def test_auth_api_routes_lifecycle(db_session):

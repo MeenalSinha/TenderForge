@@ -3,7 +3,6 @@ Unit Tests: Text Normalizer & Intelligent Segmentation.
 """
 
 from backend.app.domain.documents.segmentation import (
-    DocumentSegment,
     IntelligentSegmenter,
     TextNormalizer,
 )

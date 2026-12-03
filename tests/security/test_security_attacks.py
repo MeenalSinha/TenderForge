@@ -4,11 +4,12 @@ Security Attack Tests: Path Traversal, MIME Spoofing, Oversized Uploads, & Injec
 
 import pytest
 from sqlalchemy.orm import Session
+
 from backend.app.core.config import settings
 from backend.app.core.exceptions import FileValidationException
 from backend.app.services.document_service import DocumentService
-from backend.app.services.tender_service import TenderService
 from backend.app.services.tender_intelligence_service import TenderIntelligenceService
+from backend.app.services.tender_service import TenderService
 
 
 def run_sync(coro):

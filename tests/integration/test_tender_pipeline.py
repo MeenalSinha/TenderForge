@@ -3,6 +3,7 @@ Integration Tests: Tender Registration, Linkage, and AI Intelligence Extraction.
 """
 
 from sqlalchemy.orm import Session
+
 from backend.app.infrastructure.database.models import ExtractionResult, TenderRequirement
 from backend.app.services.document_service import DocumentService
 from backend.app.services.tender_intelligence_service import TenderIntelligenceService

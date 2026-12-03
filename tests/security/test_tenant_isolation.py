@@ -10,6 +10,7 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.api.dependencies.tenant import resolve_organization, resolve_workspace
@@ -22,8 +23,6 @@ from backend.app.infrastructure.database.models import (
     User,
     Workspace,
 )
-from backend.app.services.auth_service import AuthService
-from fastapi import HTTPException
 
 
 def test_cross_organization_document_access_denied(db_session: Session):

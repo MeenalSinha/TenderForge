@@ -3,6 +3,7 @@ API Tests: Health, Readiness and Diagnostic Endpoints.
 """
 
 from sqlalchemy.orm import Session
+
 from backend.app.api.routes.health import health_check, readiness_check, system_diagnostics
 
 

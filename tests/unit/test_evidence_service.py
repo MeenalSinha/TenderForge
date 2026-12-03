@@ -2,8 +2,6 @@
 Unit tests for Organization Profile & Evidence Repository Service.
 """
 
-from datetime import datetime, timezone
-import pytest
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import Organization
@@ -62,7 +60,7 @@ def test_company_evidence_registration_and_search(db_session: Session):
         tags=["iso", "quality", "iso 9001"],
     )
 
-    ev2 = service.register_evidence(
+    service.register_evidence(
         db=db_session,
         organization_id=org.id,
         title="Audited Financial Statements FY 2024-2025",

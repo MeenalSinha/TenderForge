@@ -7,7 +7,6 @@ import pytest
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
-    BidEvaluation,
     ComplianceMatrix,
     Organization,
     OrganizationProfile,

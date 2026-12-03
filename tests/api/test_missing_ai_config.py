@@ -5,9 +5,10 @@ explicit 'ai_configuration_required' without fabricating data.
 """
 
 from sqlalchemy.orm import Session
-from backend.app.core.config import settings
+
 from backend.app.api.routes.tenders import analyze_tender, create_tender
 from backend.app.api.schemas.tender import TenderCreateRequest
+from backend.app.core.config import settings
 from backend.app.services.document_service import DocumentService
 from backend.app.services.tender_intelligence_service import TenderIntelligenceService
 from backend.app.services.tender_service import TenderService

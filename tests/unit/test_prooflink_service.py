@@ -3,18 +3,16 @@ Unit tests for ProofLink Evidence Matching Engine.
 """
 
 from datetime import datetime, timedelta, timezone
-import pytest
+
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
     CompanyEvidence,
     Organization,
-    OrganizationProfile,
     Tender,
     TenderRequirement,
     Workspace,
 )
-from backend.app.services.evidence_service import EvidenceService
 from backend.app.services.prooflink_service import ProofLinkService, ProofLinkStatus
 
 

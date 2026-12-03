@@ -3,22 +3,17 @@ Unit tests for Evidence-Backed Proposal Architect Service.
 """
 
 import os
-from datetime import datetime, timezone
-import pytest
+
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
     CompanyEvidence,
-    EvidenceRequirementLink,
     Organization,
     OrganizationProfile,
-    Proposal,
     Tender,
     TenderRequirement,
     Workspace,
 )
-from backend.app.services.compliance_service import ComplianceService
-from backend.app.services.prooflink_service import ProofLinkStatus
 from backend.app.services.proposal_service import ProposalService
 
 

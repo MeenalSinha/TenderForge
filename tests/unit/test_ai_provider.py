@@ -3,13 +3,14 @@ Unit Tests: AI Provider Abstraction, Schema Validation, & Graceful Degradation.
 """
 
 import pytest
+
 from backend.app.core.exceptions import AIConfigurationRequiredError
 from backend.app.domain.intelligence.models import (
     ExtractedRequirement,
     StructuredTenderIntelligence,
     TenderGeneralInfo,
 )
-from backend.app.infrastructure.ai.factory import MissingConfigProvider, get_ai_provider
+from backend.app.infrastructure.ai.factory import MissingConfigProvider
 from backend.app.infrastructure.ai.mock_adapter import MockAIProvider
 
 

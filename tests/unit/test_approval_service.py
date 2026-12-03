@@ -2,12 +2,10 @@
 Unit tests for Human-in-the-Loop Governance & Digital Approval Service.
 """
 
-from datetime import datetime, timezone
 import pytest
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
-    HumanApproval,
     Organization,
     Proposal,
     Tender,

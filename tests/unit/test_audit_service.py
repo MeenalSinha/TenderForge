@@ -2,13 +2,9 @@
 Unit tests for Independent Bid Auditor Service.
 """
 
-from datetime import datetime, timezone
-import pytest
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
-    BidAudit,
-    ComplianceMatrix,
     Organization,
     Proposal,
     ProposalSection,

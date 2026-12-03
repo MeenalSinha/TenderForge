@@ -2,11 +2,9 @@
 Unit tests for Reusable Proposal Knowledge Library, Versioning, and Approval Workflows.
 """
 
-import pytest
 from sqlalchemy.orm import Session
+
 from backend.app.infrastructure.database.models import (
-    KnowledgeAsset,
-    KnowledgeAssetVersion,
     Organization,
     Proposal,
     ProposalSection,

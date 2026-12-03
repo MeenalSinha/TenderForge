@@ -3,42 +3,9 @@ API route tests for Phase 5 REST endpoints.
 Tests sources, opportunities, matching, monitoring, amendments, market, bid outcomes, and knowledge library.
 """
 
-from datetime import datetime, timezone
 import pytest
 from sqlalchemy.orm import Session
 
-from backend.app.api.routes.procurement_sources import (
-    CreateSourceRequest,
-    create_source,
-    list_sources,
-    sync_source,
-)
-from backend.app.api.routes.opportunities import (
-    PromoteOpportunityRequest,
-    evaluate_opportunity_match,
-    list_opportunities,
-    list_recommendations,
-    promote_opportunity,
-)
-from backend.app.api.routes.monitoring import (
-    AcknowledgeAmendmentRequest,
-    CaptureSnapshotRequest,
-    SubscribeMonitoringRequest,
-    acknowledge_amendment,
-    capture_snapshot,
-    list_amendments,
-    list_snapshots,
-    subscribe_tender_monitoring,
-)
-from backend.app.api.routes.market import (
-    CompetitorProfileRequest,
-    RecordAwardRequest,
-    get_market_trends,
-    list_awards,
-    list_competitors,
-    record_award,
-    upsert_competitor,
-)
 from backend.app.api.routes.bid_outcomes import (
     RecordOutcomeRequest,
     RecordSubmissionRequest,
@@ -53,12 +20,42 @@ from backend.app.api.routes.knowledge import (
     UpdateAssetRequest,
     approve_asset,
     create_asset,
-    get_asset,
     list_assets,
     reuse_asset,
     update_asset,
 )
-from backend.app.core.security_auth import decode_access_token, create_test_token
+from backend.app.api.routes.market import (
+    CompetitorProfileRequest,
+    RecordAwardRequest,
+    get_market_trends,
+    list_awards,
+    list_competitors,
+    record_award,
+    upsert_competitor,
+)
+from backend.app.api.routes.monitoring import (
+    AcknowledgeAmendmentRequest,
+    CaptureSnapshotRequest,
+    SubscribeMonitoringRequest,
+    acknowledge_amendment,
+    capture_snapshot,
+    list_amendments,
+    subscribe_tender_monitoring,
+)
+from backend.app.api.routes.opportunities import (
+    PromoteOpportunityRequest,
+    evaluate_opportunity_match,
+    list_opportunities,
+    list_recommendations,
+    promote_opportunity,
+)
+from backend.app.api.routes.procurement_sources import (
+    CreateSourceRequest,
+    create_source,
+    list_sources,
+    sync_source,
+)
+from backend.app.core.security_auth import create_test_token, decode_access_token
 from backend.app.infrastructure.database.models import Organization, Tender, Workspace
 from tests.helpers import run_sync
 
@@ -122,7 +119,7 @@ def test_sources_api_lifecycle(db_session: Session, phase5_setup):
     )
     res = create_source(payload=create_req, db=db_session, principal=claims, _role="Admin")
     assert res["status"] == "success"
-    source_id = res["source"]["id"]
+    assert res["source"]["id"]
 
     # 2. List sources
     list_res = list_sources(organization_id=org.id, db=db_session, principal=claims, _role="Admin")

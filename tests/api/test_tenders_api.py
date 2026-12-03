@@ -3,6 +3,7 @@ API Tests: Tender Management and Intelligence Endpoints.
 """
 
 from sqlalchemy.orm import Session
+
 from backend.app.api.routes.tenders import (
     analyze_tender,
     create_tender,

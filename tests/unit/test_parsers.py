@@ -2,8 +2,8 @@
 Unit Tests: Modular Document Parsers (PDF, DOCX, TXT, Spreadsheets).
 """
 
-import io
 import pytest
+
 from backend.app.core.exceptions import ParserException
 from backend.app.infrastructure.parsers.docx_parser import DocxParser
 from backend.app.infrastructure.parsers.pdf_parser import PDFParser

@@ -3,6 +3,7 @@ Unit tests for Portfolio Management and Tender Deadlines.
 """
 
 from datetime import datetime, timedelta, timezone
+
 import pytest
 from sqlalchemy.orm import Session
 

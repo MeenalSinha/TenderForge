@@ -2,9 +2,10 @@
 Unit tests for 9-Dimension Opportunity Matching and Hard Eligibility Gates.
 """
 
-import pytest
 from datetime import datetime, timedelta, timezone
+
 from sqlalchemy.orm import Session
+
 from backend.app.infrastructure.database.models import (
     CompanyEvidence,
     Organization,

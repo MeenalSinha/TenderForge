@@ -5,11 +5,11 @@ Tests deterministic Decimal arithmetic, BOQ line items, multi-scenario generatio
 
 from decimal import Decimal
 from pathlib import Path
+
 import pytest
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
-    FinancialProposal,
     Organization,
     Tender,
     Workspace,

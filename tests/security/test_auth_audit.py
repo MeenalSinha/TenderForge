@@ -216,7 +216,8 @@ def test_password_reset_invalidates_all_sessions(db_session: Session):
     db_session.commit()
 
     # Issue a valid reset token
-    from backend.app.core.security_auth import generate_secure_token, hash_token as ht
+    from backend.app.core.security_auth import generate_secure_token
+    from backend.app.core.security_auth import hash_token as ht
     raw_token = generate_secure_token(32)
     reset_record = PasswordResetToken(
         id=str(uuid4()),
