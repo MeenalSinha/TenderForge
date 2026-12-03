@@ -60,21 +60,21 @@ export const DeliverablesView: React.FC<DeliverablesViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <PackageCheck className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <PackageCheck className="w-5 h-5 text-burgundy-700" />
             Final Deliverables & Export Bundle
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Complete, publication-ready submission bundle with immutable audit certificates and cryptographic evidence anchors.
           </p>
         </div>
         <button
           onClick={handleDownload}
-          className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg shadow-emerald-950 transition active:scale-95"
+          className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-ink-900 rounded-md text-xs font-semibold flex items-center gap-2 shadow-lg shadow-emerald-950 transition active:scale-95"
         >
           {downloadSuccess ? (
             <>
-              <CheckCircle2 className="w-4 h-4 text-white" /> Bundle Manifest Generated
+              <CheckCircle2 className="w-4 h-4 text-ink-900" /> Bundle Manifest Generated
             </>
           ) : (
             <>
@@ -85,16 +85,16 @@ export const DeliverablesView: React.FC<DeliverablesViewProps> = ({
       </div>
 
       {/* Target Tender Banner */}
-      <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl flex items-center justify-between">
+      <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-lg flex items-center justify-between">
         <div>
-          <span className="text-[11px] font-mono text-cyan-400 uppercase tracking-wider">
+          <span className="text-[11px] font-mono text-burgundy-700 uppercase tracking-wider">
             {activeTender?.reference_number || 'DOD-DISA-2026'}
           </span>
-          <h3 className="font-bold text-sm text-white mt-0.5">
+          <h3 className="font-bold text-sm text-ink-900 mt-0.5">
             {activeTender?.title || 'Joint Multi-Domain Command & Control (JADC2) Cloud Integration'}
           </h3>
         </div>
-        <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+        <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-semantic-success-bg text-semantic-success border border-semantic-success-border">
           Sealed & Ready for Submission
         </span>
       </div>
@@ -104,37 +104,37 @@ export const DeliverablesView: React.FC<DeliverablesViewProps> = ({
         {deliverables.map((item) => (
           <div
             key={item.id}
-            className="p-5 bg-navy-850 border border-navy-700/60 rounded-2xl hover:border-navy-700 transition shadow-lg flex flex-col justify-between space-y-4"
+            className="p-5 bg-navy-850 border border-navy-700/60 rounded-lg hover:border-navy-700 transition shadow-lg flex flex-col justify-between space-y-4"
           >
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                  <div className="w-9 h-9 rounded-md bg-blue-500/15 border border-semantic-info-border flex items-center justify-center text-burgundy-700 shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-sm text-white">{item.title}</h4>
-                    <span className="text-[11px] font-mono text-slate-400">
+                    <h4 className="font-bold text-sm text-ink-900">{item.title}</h4>
+                    <span className="text-[11px] font-mono text-ink-600">
                       {item.format} • {item.size}
                     </span>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono text-semantic-success bg-semantic-success-bg border border-emerald-500/20">
                   Verified
                 </span>
               </div>
-              <p className="text-xs text-slate-300 mt-2.5 leading-relaxed">
+              <p className="text-xs text-ink-700 mt-2.5 leading-relaxed">
                 {item.description}
               </p>
             </div>
 
             <div className="pt-3 border-t border-navy-700/60 flex items-center justify-between">
-              <span className="text-[10px] font-mono text-slate-500 truncate max-w-[200px]">
+              <span className="text-[10px] font-mono text-ink-500 truncate max-w-[200px]">
                 SHA-256: {item.sha256.slice(0, 16)}...
               </span>
               <button
                 onClick={() => alert(`Downloading ${item.title}...`)}
-                className="px-3 py-1 bg-navy-900 hover:bg-navy-800 text-cyan-400 hover:text-cyan-300 text-xs font-semibold rounded-lg border border-navy-700 flex items-center gap-1.5 transition"
+                className="px-3 py-1 bg-navy-900 hover:bg-navy-800 text-burgundy-700 hover:text-burgundy-700 text-xs font-semibold rounded-lg border border-navy-700 flex items-center gap-1.5 transition"
               >
                 <Download className="w-3.5 h-3.5" /> Download
               </button>

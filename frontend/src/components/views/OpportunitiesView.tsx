@@ -95,18 +95,18 @@ export const OpportunitiesView: React.FC<OpportunitiesViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Compass className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <Compass className="w-5 h-5 text-burgundy-700" />
             Tender Opportunity Discovery & 9-Dimension Matching
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Automated procurement feed crawling, semantic keyword matching, and capabilities fit scoring.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => onNavigateTab('sources')}
-            className="px-3.5 py-2 bg-navy-800 hover:bg-navy-750 border border-navy-700 rounded-xl text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+            className="px-3.5 py-2 bg-navy-800 hover:bg-navy-750 border border-navy-700 rounded-md text-xs font-semibold text-ink-800 flex items-center gap-1.5 transition"
           >
             Manage Source Feeds
           </button>
@@ -114,24 +114,24 @@ export const OpportunitiesView: React.FC<OpportunitiesViewProps> = ({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-navy-850 p-3 rounded-xl border border-navy-700/60">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-navy-850 p-3 rounded-md border border-navy-700/60">
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-ink-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search discovered opportunities..."
-            className="w-full pl-9 pr-3 py-1.5 bg-navy-950 border border-navy-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            className="w-full pl-9 pr-3 py-1.5 bg-navy-950 border border-navy-700 rounded-lg text-xs text-ink-900 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
+          <Filter className="w-3.5 h-3.5 text-ink-600" />
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="bg-navy-950 border border-navy-700 text-xs text-white rounded-lg px-2.5 py-1.5 focus:outline-none"
+            className="bg-navy-950 border border-navy-700 text-xs text-ink-900 rounded-lg px-2.5 py-1.5 focus:outline-none"
           >
             <option value="ALL">All Sectors</option>
             <option value="Cloud">Cloud & IT</option>
@@ -147,42 +147,42 @@ export const OpportunitiesView: React.FC<OpportunitiesViewProps> = ({
         {filtered.map((opp: any) => (
           <div
             key={opp.id}
-            className="p-5 bg-navy-850 border border-navy-700/60 rounded-2xl hover:border-navy-700 transition shadow-lg space-y-3"
+            className="p-5 bg-navy-850 border border-navy-700/60 rounded-lg hover:border-navy-700 transition shadow-lg space-y-3"
           >
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
+                  <span className="text-xs font-mono font-bold text-burgundy-700 bg-burgundy-50 px-2 py-0.5 rounded border border-cyan-500/20">
                     {opp.external_id || 'TND-2026'}
                   </span>
-                  <span className="text-xs font-semibold text-slate-300">
+                  <span className="text-xs font-semibold text-ink-700">
                     {opp.procurement_category || 'General'}
                   </span>
                 </div>
-                <h3 className="font-bold text-sm text-white mt-1.5">{opp.title}</h3>
-                <div className="flex items-center gap-2 text-xs text-slate-400 mt-1">
-                  <Building className="w-3.5 h-3.5 text-slate-500" />
+                <h3 className="font-bold text-sm text-ink-900 mt-1.5">{opp.title}</h3>
+                <div className="flex items-center gap-2 text-xs text-ink-600 mt-1">
+                  <Building className="w-3.5 h-3.5 text-ink-500" />
                   <span>{opp.buyer_name}</span>
                 </div>
               </div>
 
               <div className="flex sm:flex-col items-end gap-2 shrink-0">
-                <span className="px-3 py-1 rounded-full text-xs font-bold font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                <span className="px-3 py-1 rounded-full text-xs font-bold font-mono bg-semantic-success-bg text-semantic-success border border-semantic-success-border">
                   {opp.match_score || 92}% Match Score
                 </span>
-                <span className="text-xs font-mono font-bold text-white">
+                <span className="text-xs font-mono font-bold text-ink-900">
                   ${(opp.estimated_budget || 0).toLocaleString()} {opp.currency || 'USD'}
                 </span>
               </div>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed font-sans">
+            <p className="text-xs text-ink-700 leading-relaxed font-sans">
               {opp.canonical_summary}
             </p>
 
             <div className="pt-3 border-t border-navy-700/60 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-1.5 text-slate-400 font-mono">
-                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <div className="flex items-center gap-1.5 text-ink-600 font-mono">
+                <Calendar className="w-3.5 h-3.5 text-ink-500" />
                 Deadline: {opp.submission_deadline || 'Dec 15, 2026'}
               </div>
 
@@ -191,7 +191,7 @@ export const OpportunitiesView: React.FC<OpportunitiesViewProps> = ({
                   if (onPromoteOpportunity) onPromoteOpportunity(opp);
                   onNavigateTab('portfolio');
                 }}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
+                className="px-3 py-1.5 bg-burgundy-700 hover:bg-burgundy-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
               >
                 Promote to Active Pursuit <ArrowRight className="w-3.5 h-3.5" />
               </button>

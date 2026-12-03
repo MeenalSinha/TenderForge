@@ -124,7 +124,7 @@ class Settings(BaseSettings):
         # Development convenience: derive a unique per-process secret when none is supplied.
         # This keeps local workflows usable while guaranteeing that no real deployment
         # ever shares a known, shipped secret value.
-        if is_dev and self.JWT_SECRET_KEY == "__TENDERFORGE_JWT_SECRET_NOT_SET__":
+        if is_dev and (not self.JWT_SECRET_KEY or self.JWT_SECRET_KEY == "__TENDERFORGE_JWT_SECRET_NOT_SET__"):
             self.JWT_SECRET_KEY = "dev-only-" + secrets.token_urlsafe(48)
 
         if self.ENVIRONMENT.lower() == "production":

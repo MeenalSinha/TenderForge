@@ -65,21 +65,21 @@ export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Bell className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <Bell className="w-5 h-5 text-burgundy-700" />
             Pursuit Deadlines, Milestones & Urgency Alerts
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Centralized calendar tracking for submission cut-offs, clarification Q&A deadlines, and proposal gates.
           </p>
         </div>
       </div>
 
       {/* Deadlines Table */}
-      <div className="bg-navy-850 border border-navy-700/60 rounded-2xl overflow-hidden shadow-lg">
+      <div className="bg-navy-850 border border-navy-700/60 rounded-lg overflow-hidden shadow-lg">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-navy-900/90 text-slate-400 border-b border-navy-700/60">
+            <thead className="bg-navy-900/90 text-ink-600 border-b border-navy-700/60">
               <tr>
                 <th className="p-3.5">Pursuit Reference & Title</th>
                 <th className="p-3.5">Submission Deadline</th>
@@ -88,16 +88,16 @@ export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
                 <th className="p-3.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-700/40 text-slate-300">
+            <tbody className="divide-y divide-navy-700/40 text-ink-700">
               {deadlines.map((dl) => (
                 <tr key={dl.id} className="hover:bg-navy-800/60 transition">
                   <td className="p-3.5 max-w-sm">
-                    <div className="font-bold text-white text-xs">{dl.tender_ref}</div>
-                    <div className="text-[11px] text-slate-400 truncate mt-0.5">{dl.title}</div>
+                    <div className="font-bold text-ink-900 text-xs">{dl.tender_ref}</div>
+                    <div className="text-[11px] text-ink-600 truncate mt-0.5">{dl.title}</div>
                   </td>
-                  <td className="p-3.5 font-mono text-slate-200">
+                  <td className="p-3.5 font-mono text-ink-800">
                     <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                      <Calendar className="w-3.5 h-3.5 text-burgundy-700" />
                       {new Date(dl.deadline).toLocaleDateString('en-US', {
                         year: 'numeric',
                         month: 'short',
@@ -105,11 +105,11 @@ export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
                       })}
                     </div>
                   </td>
-                  <td className="p-3.5 font-mono font-bold text-cyan-400">
+                  <td className="p-3.5 font-mono font-bold text-burgundy-700">
                     {dl.daysLeft} Days
                   </td>
                   <td className="p-3.5">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-semantic-success-bg text-semantic-success border border-semantic-success-border">
                       {dl.phase}
                     </span>
                   </td>
@@ -119,7 +119,7 @@ export const DeadlinesView: React.FC<DeadlinesViewProps> = ({
                         if (dl.tender_id) onSelectTender(dl.tender_id);
                         onNavigateTab('intelligence');
                       }}
-                      className="px-2.5 py-1 bg-navy-900 hover:bg-navy-800 text-cyan-400 hover:text-cyan-300 text-xs font-semibold rounded-lg border border-navy-700 inline-flex items-center gap-1 transition"
+                      className="px-2.5 py-1 bg-navy-900 hover:bg-navy-800 text-burgundy-700 hover:text-burgundy-700 text-xs font-semibold rounded-lg border border-navy-700 inline-flex items-center gap-1 transition"
                     >
                       Open Pursuit <ArrowRight className="w-3 h-3" />
                     </button>

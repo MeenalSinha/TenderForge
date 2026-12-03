@@ -59,18 +59,18 @@ export const BidAuditView: React.FC<BidAuditViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Scale className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <Scale className="w-5 h-5 text-burgundy-700" />
             Independent Bid Audit & Risk Verification
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Red-team adversarial audit executed by @BidAuditor to identify unsupported claims, pricing risks, and compliance gaps.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => onNavigateTab('human_approval')}
-            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
+            className="px-3.5 py-1.5 bg-burgundy-700 hover:bg-burgundy-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
           >
             Proceed to Human Sign-Off <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -78,7 +78,7 @@ export const BidAuditView: React.FC<BidAuditViewProps> = ({
       </div>
 
       {/* Audit Readiness Score Banner */}
-      <div className="p-6 bg-navy-850 border border-navy-700/60 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+      <div className="p-6 bg-navy-850 border border-navy-700/60 rounded-lg flex flex-col md:flex-row items-center justify-between gap-6 shadow-card-subtle">
         <div className="flex items-center gap-5">
           <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
             <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
@@ -97,40 +97,40 @@ export const BidAuditView: React.FC<BidAuditViewProps> = ({
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-xl font-extrabold text-white font-mono">94.2</span>
-              <span className="text-[9px] text-slate-400">Score / 100</span>
+              <span className="text-xl font-extrabold text-ink-900 font-mono">94.2</span>
+              <span className="text-[9px] text-ink-600">Score / 100</span>
             </div>
           </div>
           <div>
-            <div className="text-base font-bold text-white flex items-center gap-2">
+            <div className="text-base font-bold text-ink-900 flex items-center gap-2">
               Proposal Audit Certification: APPROVED
-              <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+              <span className="text-xs font-mono text-semantic-success bg-semantic-success-bg px-2 py-0.5 rounded border border-emerald-500/20">
                 Grade A+
               </span>
             </div>
-            <p className="text-xs text-slate-300 mt-1 max-w-lg leading-relaxed">
+            <p className="text-xs text-ink-700 mt-1 max-w-lg leading-relaxed">
               The proposal has zero unverified factual claims, passes all mandatory evaluation gates, and satisfies the legal standards for DISA submission.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-xs font-mono shrink-0">
-          <div className="p-3 bg-navy-900 rounded-xl border border-navy-700 text-center min-w-[120px]">
-            <div className="text-[10px] text-slate-400">Unverified Claims</div>
-            <div className="text-lg font-bold text-emerald-400 mt-0.5">0</div>
+          <div className="p-3 bg-navy-900 rounded-md border border-navy-700 text-center min-w-[120px]">
+            <div className="text-[10px] text-ink-600">Unverified Claims</div>
+            <div className="text-lg font-bold text-semantic-success mt-0.5">0</div>
           </div>
-          <div className="p-3 bg-navy-900 rounded-xl border border-navy-700 text-center min-w-[120px]">
-            <div className="text-[10px] text-slate-400">Flagged Observations</div>
-            <div className="text-lg font-bold text-amber-400 mt-0.5">1</div>
+          <div className="p-3 bg-navy-900 rounded-md border border-navy-700 text-center min-w-[120px]">
+            <div className="text-[10px] text-ink-600">Flagged Observations</div>
+            <div className="text-lg font-bold text-semantic-warning mt-0.5">1</div>
           </div>
         </div>
       </div>
 
       {/* Audit Checklist Table */}
-      <div className="bg-navy-850 border border-navy-700/60 rounded-2xl overflow-hidden shadow-lg">
+      <div className="bg-navy-850 border border-navy-700/60 rounded-lg overflow-hidden shadow-lg">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-navy-900/90 text-slate-400 border-b border-navy-700/60">
+            <thead className="bg-navy-900/90 text-ink-600 border-b border-navy-700/60">
               <tr>
                 <th className="p-3.5">Audit Evaluation Dimension</th>
                 <th className="p-3.5">Status</th>
@@ -138,18 +138,18 @@ export const BidAuditView: React.FC<BidAuditViewProps> = ({
                 <th className="p-3.5">Audit Findings & Evidence Trace</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-700/40 text-slate-300">
+            <tbody className="divide-y divide-navy-700/40 text-ink-700">
               {auditChecks.map((chk) => (
                 <tr key={chk.id} className="hover:bg-navy-800/60 transition">
-                  <td className="p-3.5 font-bold text-white max-w-xs">
+                  <td className="p-3.5 font-bold text-ink-900 max-w-xs">
                     {chk.title}
                   </td>
                   <td className="p-3.5 whitespace-nowrap">
                     <span
                       className={`px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center gap-1.5 ${
                         chk.status === 'PASSED'
-                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                          : 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                          ? 'bg-semantic-success-bg text-semantic-success border-semantic-success-border'
+                          : 'bg-semantic-warning-bg text-semantic-warning border-semantic-warning-border'
                       }`}
                     >
                       {chk.status === 'PASSED' ? (
@@ -160,10 +160,10 @@ export const BidAuditView: React.FC<BidAuditViewProps> = ({
                       {chk.status}
                     </span>
                   </td>
-                  <td className="p-3.5 font-mono text-cyan-400 font-bold">
+                  <td className="p-3.5 font-mono text-burgundy-700 font-bold">
                     {chk.score}%
                   </td>
-                  <td className="p-3.5 text-slate-300 leading-relaxed text-xs">
+                  <td className="p-3.5 text-ink-700 leading-relaxed text-xs">
                     {chk.detail}
                   </td>
                 </tr>

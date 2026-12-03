@@ -61,18 +61,18 @@ export const RequirementsView: React.FC<RequirementsViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <CheckSquare className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <CheckSquare className="w-5 h-5 text-burgundy-700" />
             Requirements & Evaluation Criteria Weighting
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Formal solicitation evaluation scoring model, section weightings, and compliance threshold validation.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => onNavigateTab('bid_decision')}
-            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
+            className="px-3.5 py-1.5 bg-burgundy-700 hover:bg-burgundy-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
           >
             Review Bid/No-Bid Strategy <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -80,16 +80,16 @@ export const RequirementsView: React.FC<RequirementsViewProps> = ({
       </div>
 
       {/* Target Tender Banner */}
-      <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl flex items-center justify-between">
+      <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-lg flex items-center justify-between">
         <div>
-          <span className="text-[11px] font-mono text-cyan-400 uppercase tracking-wider">
+          <span className="text-[11px] font-mono text-burgundy-700 uppercase tracking-wider">
             {activeTender?.reference_number || 'DOD-DISA-2026'}
           </span>
-          <h3 className="font-bold text-sm text-white mt-0.5">
+          <h3 className="font-bold text-sm text-ink-900 mt-0.5">
             {activeTender?.title || 'Joint Multi-Domain Command & Control (JADC2) Cloud Integration'}
           </h3>
         </div>
-        <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+        <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-burgundy-50 text-burgundy-700 border border-burgundy-200">
           Total Evaluation Weight: 100%
         </span>
       </div>
@@ -99,20 +99,20 @@ export const RequirementsView: React.FC<RequirementsViewProps> = ({
         {evaluationCriteria.map((c) => (
           <div
             key={c.id}
-            className="p-5 bg-navy-850 border border-navy-700/60 rounded-2xl shadow-lg space-y-3"
+            className="p-5 bg-navy-850 border border-navy-700/60 rounded-lg shadow-lg space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
-              <h4 className="font-bold text-sm text-white leading-snug">{c.name}</h4>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 shrink-0">
+              <h4 className="font-bold text-sm text-ink-900 leading-snug">{c.name}</h4>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold text-burgundy-700 bg-burgundy-50 border border-cyan-500/20 shrink-0">
                 {c.weightage}% Weight
               </span>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed font-sans">{c.description}</p>
+            <p className="text-xs text-ink-700 leading-relaxed font-sans">{c.description}</p>
 
             <div className="pt-3 border-t border-navy-700/60 flex items-center justify-between text-xs font-mono">
-              <span className="text-slate-400">Passing Threshold: {c.minScore}%</span>
-              <span className="text-emerald-400 font-bold flex items-center gap-1">
+              <span className="text-ink-600">Passing Threshold: {c.minScore}%</span>
+              <span className="text-semantic-success font-bold flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Achieved: {c.achievedScore}%
               </span>
             </div>

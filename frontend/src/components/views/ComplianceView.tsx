@@ -77,18 +77,18 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <ShieldAlert className="w-5 h-5 text-burgundy-700" />
             Compliance Center & Matrix Evaluation
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Requirement-by-requirement gap analysis, risk tiering, and evidence validation certified by @ComplianceOfficer.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => onNavigateTab('prooflink')}
-            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
+            className="px-3.5 py-1.5 bg-burgundy-700 hover:bg-burgundy-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
           >
             Trace ProofLink Evidence <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -97,25 +97,25 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({
 
       {/* Compliance Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl shadow-sm">
-          <div className="text-[11px] font-mono text-slate-400">Overall Readiness</div>
-          <div className="text-2xl font-bold text-cyan-400 font-mono mt-1">94.2%</div>
-          <div className="text-[11px] text-emerald-400 mt-0.5">Compliant Base</div>
+        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-lg shadow-sm">
+          <div className="text-[11px] font-mono text-ink-600">Overall Readiness</div>
+          <div className="text-2xl font-bold text-burgundy-700 font-mono mt-1">94.2%</div>
+          <div className="text-[11px] text-semantic-success mt-0.5">Compliant Base</div>
         </div>
-        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl shadow-sm">
-          <div className="text-[11px] font-mono text-slate-400">Compliant Requirements</div>
-          <div className="text-2xl font-bold text-emerald-400 font-mono mt-1">12</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Fully Satisfied & Evidenced</div>
+        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-lg shadow-sm">
+          <div className="text-[11px] font-mono text-ink-600">Compliant Requirements</div>
+          <div className="text-2xl font-bold text-semantic-success font-mono mt-1">12</div>
+          <div className="text-[11px] text-ink-600 mt-0.5">Fully Satisfied & Evidenced</div>
         </div>
-        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl shadow-sm">
-          <div className="text-[11px] font-mono text-slate-400">Partial / Clarification</div>
-          <div className="text-2xl font-bold text-amber-400 font-mono mt-1">2</div>
-          <div className="text-[11px] text-amber-300/80 mt-0.5">Remediation Action Defined</div>
+        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-lg shadow-sm">
+          <div className="text-[11px] font-mono text-ink-600">Partial / Clarification</div>
+          <div className="text-2xl font-bold text-semantic-warning font-mono mt-1">2</div>
+          <div className="text-[11px] text-semantic-warning/80 mt-0.5">Remediation Action Defined</div>
         </div>
-        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl shadow-sm">
-          <div className="text-[11px] font-mono text-slate-400">Non-Compliant / Gaps</div>
-          <div className="text-2xl font-bold text-rose-400 font-mono mt-1">0</div>
-          <div className="text-[11px] text-emerald-400 mt-0.5">Zero Disqualifying Gaps</div>
+        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-lg shadow-sm">
+          <div className="text-[11px] font-mono text-ink-600">Non-Compliant / Gaps</div>
+          <div className="text-2xl font-bold text-semantic-error font-mono mt-1">0</div>
+          <div className="text-[11px] text-semantic-success mt-0.5">Zero Disqualifying Gaps</div>
         </div>
       </div>
 
@@ -125,10 +125,10 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({
           <button
             key={st}
             onClick={() => setStatusFilter(st)}
-            className={`px-3 py-1.5 rounded-xl font-medium transition ${
+            className={`px-3 py-1.5 rounded-md font-medium transition ${
               statusFilter === st
                 ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30'
-                : 'bg-navy-850 hover:bg-navy-800 text-slate-400 hover:text-slate-200 border border-navy-700/60'
+                : 'bg-navy-850 hover:bg-navy-800 text-ink-600 hover:text-ink-800 border border-navy-700/60'
             }`}
           >
             {st}
@@ -137,10 +137,10 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({
       </div>
 
       {/* Compliance Matrix Table */}
-      <div className="bg-navy-850 border border-navy-700/60 rounded-2xl overflow-hidden shadow-lg">
+      <div className="bg-navy-850 border border-navy-700/60 rounded-lg overflow-hidden shadow-lg">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-navy-900/90 text-slate-400 border-b border-navy-700/60">
+            <thead className="bg-navy-900/90 text-ink-600 border-b border-navy-700/60">
               <tr>
                 <th className="p-3.5">Clause / Requirement</th>
                 <th className="p-3.5">Status</th>
@@ -149,14 +149,14 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({
                 <th className="p-3.5">Auditor Notes</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-700/40 text-slate-300">
+            <tbody className="divide-y divide-navy-700/40 text-ink-700">
               {filtered.map((item, idx) => (
                 <tr key={item.id || idx} className="hover:bg-navy-800/60 transition">
                   <td className="p-3.5 max-w-sm">
-                    <div className="font-bold text-white text-xs">
+                    <div className="font-bold text-ink-900 text-xs">
                       {item.requirement_id || `REQ-00${idx + 1}`}
                     </div>
-                    <div className="text-[11px] text-slate-300 mt-1 leading-relaxed">
+                    <div className="text-[11px] text-ink-700 mt-1 leading-relaxed">
                       {item.requirement_text}
                     </div>
                   </td>
@@ -164,10 +164,10 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({
                     <span
                       className={`px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center gap-1.5 ${
                         item.compliance_status === 'Compliant'
-                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          ? 'bg-semantic-success-bg text-semantic-success border-semantic-success-border'
                           : item.compliance_status === 'Clarification Needed'
-                          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                          : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                          ? 'bg-semantic-warning-bg text-semantic-warning border-semantic-warning-border'
+                          : 'bg-semantic-error-bg text-semantic-error border-semantic-error-border'
                       }`}
                     >
                       {item.compliance_status === 'Compliant' ? (
@@ -178,23 +178,23 @@ export const ComplianceView: React.FC<ComplianceViewProps> = ({
                       {item.compliance_status}
                     </span>
                   </td>
-                  <td className="p-3.5 text-slate-300 text-[11px] leading-relaxed max-w-xs font-mono">
+                  <td className="p-3.5 text-ink-700 text-[11px] leading-relaxed max-w-xs font-mono">
                     {item.evidence_claim || 'Evidence verified in vault.'}
                   </td>
                   <td className="p-3.5 whitespace-nowrap">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
                         item.risk_level === 'Low'
-                          ? 'text-emerald-400 bg-emerald-500/10'
+                          ? 'text-semantic-success bg-semantic-success-bg'
                           : item.risk_level === 'Medium'
-                          ? 'text-amber-400 bg-amber-500/10'
-                          : 'text-rose-400 bg-rose-500/10'
+                          ? 'text-semantic-warning bg-semantic-warning-bg'
+                          : 'text-semantic-error bg-semantic-error-bg'
                       }`}
                     >
                       {item.risk_level}
                     </span>
                   </td>
-                  <td className="p-3.5 text-slate-400 text-[11px] max-w-xs leading-relaxed">
+                  <td className="p-3.5 text-ink-600 text-[11px] max-w-xs leading-relaxed">
                     {item.clarification_notes || 'No clarification required.'}
                   </td>
                 </tr>

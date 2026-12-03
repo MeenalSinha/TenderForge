@@ -53,11 +53,11 @@ export const CompetitorBenchmarksView: React.FC<CompetitorBenchmarksViewProps> =
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Award className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <Award className="w-5 h-5 text-burgundy-700" />
             Competitor Intelligence & Award Benchmarks
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Historical competitor win rate telemetry, strategic strengths/weaknesses, and empirical price-to-win models.
           </p>
         </div>
@@ -68,32 +68,32 @@ export const CompetitorBenchmarksView: React.FC<CompetitorBenchmarksViewProps> =
         {items.map((c: any) => (
           <div
             key={c.id}
-            className="p-5 bg-navy-850 border border-navy-700/60 rounded-2xl shadow-lg flex flex-col justify-between space-y-4 hover:border-navy-700 transition"
+            className="p-5 bg-navy-850 border border-navy-700/60 rounded-lg shadow-lg flex flex-col justify-between space-y-4 hover:border-navy-700 transition"
           >
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-bold text-sm text-white leading-snug">{c.competitor_name}</h3>
-                  <span className="text-[11px] font-mono text-cyan-400">{c.domain}</span>
+                  <h3 className="font-bold text-sm text-ink-900 leading-snug">{c.competitor_name}</h3>
+                  <span className="text-[11px] font-mono text-burgundy-700">{c.domain}</span>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-sm font-extrabold text-amber-400 font-mono">
+                  <div className="text-sm font-extrabold text-semantic-warning font-mono">
                     {c.estimated_win_rate || c.win_rate || 60}%
                   </div>
-                  <div className="text-[9px] text-slate-400">Est. Win Rate</div>
+                  <div className="text-[9px] text-ink-600">Est. Win Rate</div>
                 </div>
               </div>
 
-              <div className="text-xs font-mono text-slate-300">
-                Observed In: <span className="font-bold text-white">{c.observed_tenders || 12} Pursuits</span>
+              <div className="text-xs font-mono text-ink-700">
+                Observed In: <span className="font-bold text-ink-900">{c.observed_tenders || 12} Pursuits</span>
               </div>
 
               {/* Strengths */}
               <div className="space-y-1 text-xs">
-                <span className="text-[10px] text-emerald-400 uppercase tracking-wider font-mono font-bold flex items-center gap-1">
+                <span className="text-[10px] text-semantic-success uppercase tracking-wider font-mono font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> Key Strengths
                 </span>
-                <ul className="list-disc list-inside text-slate-300 space-y-0.5 text-[11px]">
+                <ul className="list-disc list-inside text-ink-700 space-y-0.5 text-[11px]">
                   {(c.strengths || []).map((s: string) => (
                     <li key={s} className="truncate">{s}</li>
                   ))}
@@ -102,10 +102,10 @@ export const CompetitorBenchmarksView: React.FC<CompetitorBenchmarksViewProps> =
 
               {/* Weaknesses */}
               <div className="space-y-1 text-xs">
-                <span className="text-[10px] text-rose-400 uppercase tracking-wider font-mono font-bold flex items-center gap-1">
+                <span className="text-[10px] text-semantic-error uppercase tracking-wider font-mono font-bold flex items-center gap-1">
                   <AlertTriangle className="w-3 h-3" /> Exploitable Vulnerabilities
                 </span>
-                <ul className="list-disc list-inside text-slate-300 space-y-0.5 text-[11px]">
+                <ul className="list-disc list-inside text-ink-700 space-y-0.5 text-[11px]">
                   {(c.weaknesses || []).map((w: string) => (
                     <li key={w} className="truncate">{w}</li>
                   ))}
@@ -114,10 +114,10 @@ export const CompetitorBenchmarksView: React.FC<CompetitorBenchmarksViewProps> =
             </div>
 
             <div className="pt-3 border-t border-navy-700/60 text-xs">
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider font-mono block mb-1">
+              <span className="text-[10px] text-ink-600 uppercase tracking-wider font-mono block mb-1">
                 Pricing Strategy
               </span>
-              <p className="text-[11px] text-slate-300 leading-relaxed font-sans">
+              <p className="text-[11px] text-ink-700 leading-relaxed font-sans">
                 {c.pricing_notes || 'Standard defense contractor cost-plus or T&M rate cards.'}
               </p>
             </div>

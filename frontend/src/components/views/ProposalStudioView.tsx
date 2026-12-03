@@ -76,29 +76,29 @@ Our transparent pricing model leverages Python Decimal deterministic arithmetic 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <FileText className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <FileText className="w-5 h-5 text-burgundy-700" />
             Proposal Studio & Drafting Workspace
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Collaborative proposal drafting by @ProposalArchitect with inline ProofLink citations and automated fact verification.
           </p>
         </div>
         <div className="flex items-center gap-2">
           {savedNotice && (
-            <span className="text-xs text-emerald-400 font-medium flex items-center gap-1 animate-fade-in">
+            <span className="text-xs text-semantic-success font-medium flex items-center gap-1 animate-fade-in">
               <CheckCircle2 className="w-3.5 h-3.5" /> Changes Persisted
             </span>
           )}
           <button
             onClick={handleSave}
-            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
+            className="px-3.5 py-1.5 bg-burgundy-700 hover:bg-burgundy-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
           >
             <Save className="w-3.5 h-3.5" /> Save Revision
           </button>
           <button
             onClick={() => onNavigateTab('bid_audit')}
-            className="px-3.5 py-1.5 bg-navy-800 hover:bg-navy-750 border border-navy-700 rounded-xl text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+            className="px-3.5 py-1.5 bg-navy-800 hover:bg-navy-750 border border-navy-700 rounded-md text-xs font-semibold text-ink-800 flex items-center gap-1.5 transition"
           >
             Run Bid Audit <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -108,18 +108,18 @@ Our transparent pricing model leverages Python Decimal deterministic arithmetic 
       {/* Proposal Editor & Preview Canvas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Section List */}
-        <div className="lg:col-span-4 bg-navy-850 border border-navy-700/60 rounded-2xl p-4 shadow-lg space-y-2">
-          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 pb-2 border-b border-navy-700/60">
+        <div className="lg:col-span-4 bg-navy-850 border border-navy-700/60 rounded-lg p-4 shadow-lg space-y-2">
+          <div className="text-[11px] font-bold text-ink-600 uppercase tracking-wider px-2 pb-2 border-b border-navy-700/60">
             Proposal Document Sections
           </div>
           {Object.entries(sections).map(([key, sec]) => (
             <button
               key={key}
               onClick={() => setActiveSection(key)}
-              className={`w-full text-left p-3 rounded-xl text-xs transition duration-150 flex items-center justify-between ${
+              className={`w-full text-left p-3 rounded-md text-xs transition duration-150 flex items-center justify-between ${
                 activeSection === key
                   ? 'bg-blue-600 text-white font-semibold shadow-md shadow-blue-900/40'
-                  : 'text-slate-400 hover:text-white hover:bg-navy-800/80 border border-transparent'
+                  : 'text-ink-600 hover:text-ink-900 hover:bg-navy-800/80 border border-transparent'
               }`}
             >
               <span className="truncate">{sec.title}</span>
@@ -128,12 +128,12 @@ Our transparent pricing model leverages Python Decimal deterministic arithmetic 
           ))}
 
           <div className="pt-4 border-t border-navy-700/60 mt-4 space-y-2">
-            <div className="text-[11px] font-mono text-cyan-400">Inline ProofLink Citations</div>
-            <div className="p-2.5 bg-navy-900 rounded-xl border border-navy-700 text-[11px] text-slate-300 space-y-1">
-              <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
+            <div className="text-[11px] font-mono text-burgundy-700">Inline ProofLink Citations</div>
+            <div className="p-2.5 bg-navy-900 rounded-md border border-navy-700 text-[11px] text-ink-700 space-y-1">
+              <div className="flex items-center gap-1.5 text-semantic-success font-semibold">
                 <Link2 className="w-3 h-3" /> 4 Verified Citations
               </div>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[10px] text-ink-600">
                 Every assertion in this section maps to an immutable evidence file in the enterprise vault.
               </p>
             </div>
@@ -141,13 +141,13 @@ Our transparent pricing model leverages Python Decimal deterministic arithmetic 
         </div>
 
         {/* Right Section Canvas */}
-        <div className="lg:col-span-8 bg-navy-850 border border-navy-700/60 rounded-2xl p-6 shadow-lg flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-8 bg-navy-850 border border-navy-700/60 rounded-lg p-6 shadow-lg flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-navy-700/60">
-            <div className="font-bold text-sm text-white">{current.title}</div>
+            <div className="font-bold text-sm text-ink-900">{current.title}</div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsEditing(!isEditing)}
-                className="px-2.5 py-1 rounded-lg bg-navy-900 border border-navy-700 text-xs text-slate-300 hover:text-white flex items-center gap-1"
+                className="px-2.5 py-1 rounded-lg bg-navy-900 border border-navy-700 text-xs text-ink-700 hover:text-ink-900 flex items-center gap-1"
               >
                 {isEditing ? <Eye className="w-3 h-3" /> : <Edit3 className="w-3 h-3" />}
                 {isEditing ? 'Preview' : 'Edit'}
@@ -158,17 +158,17 @@ Our transparent pricing model leverages Python Decimal deterministic arithmetic 
           {isEditing ? (
             <textarea
               defaultValue={current.content}
-              className="w-full h-80 p-4 bg-navy-950 border border-navy-700 rounded-xl text-xs font-mono text-white focus:outline-none focus:border-cyan-500"
+              className="w-full h-80 p-4 bg-navy-950 border border-navy-700 rounded-md text-xs font-mono text-ink-900 focus:outline-none focus:border-cyan-500"
             />
           ) : (
-            <div className="p-4 bg-navy-950/70 border border-navy-700/50 rounded-xl text-xs leading-relaxed font-sans text-slate-200 whitespace-pre-line overflow-y-auto max-h-96">
+            <div className="p-4 bg-navy-950/70 border border-navy-700/50 rounded-md text-xs leading-relaxed font-sans text-ink-800 whitespace-pre-line overflow-y-auto max-h-96">
               {current.content}
             </div>
           )}
 
-          <div className="pt-3 border-t border-navy-700/60 flex items-center justify-between text-xs text-slate-400">
+          <div className="pt-3 border-t border-navy-700/60 flex items-center justify-between text-xs text-ink-600">
             <span>Author: @ProposalArchitect • Evidence Verified</span>
-            <span className="font-mono text-[11px] text-cyan-400">Cryptographic Seal Ready</span>
+            <span className="font-mono text-[11px] text-burgundy-700">Cryptographic Seal Ready</span>
           </div>
         </div>
       </div>

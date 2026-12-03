@@ -82,30 +82,30 @@ export const WorkflowHistoryView: React.FC<WorkflowHistoryViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <History className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <History className="w-5 h-5 text-burgundy-700" />
             Workflow & Immutable Decision History
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Tamper-evident audit trail recording every agent execution, human approval, and stage progression.
           </p>
         </div>
-        <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+        <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-semantic-success-bg text-semantic-success border border-semantic-success-border flex items-center gap-1.5">
           <Lock className="w-3.5 h-3.5" /> Immutable Hash Log
         </span>
       </div>
 
       {/* Target Tender Banner */}
-      <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl flex items-center justify-between">
+      <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-lg flex items-center justify-between">
         <div>
-          <span className="text-[11px] font-mono text-cyan-400 uppercase tracking-wider">
+          <span className="text-[11px] font-mono text-burgundy-700 uppercase tracking-wider">
             {activeTender?.reference_number || 'DOD-DISA-2026'}
           </span>
-          <h3 className="font-bold text-sm text-white mt-0.5">
+          <h3 className="font-bold text-sm text-ink-900 mt-0.5">
             {activeTender?.title || 'Joint Multi-Domain Command & Control (JADC2) Cloud Integration'}
           </h3>
         </div>
-        <span className="text-xs font-mono text-slate-400">
+        <span className="text-xs font-mono text-ink-600">
           6 Lifecycle Events Recorded
         </span>
       </div>
@@ -129,24 +129,24 @@ export const WorkflowHistoryView: React.FC<WorkflowHistoryViewProps> = ({
               )}
             </div>
 
-            <div className="flex-1 p-4 bg-navy-850 border border-navy-700/60 rounded-2xl shadow-md space-y-2">
+            <div className="flex-1 p-4 bg-navy-850 border border-navy-700/60 rounded-lg shadow-md space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm text-white">{ev.title}</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20">
+                  <span className="font-bold text-sm text-ink-900">{ev.title}</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono text-burgundy-700 bg-burgundy-50 border border-cyan-500/20">
                     {ev.stage}
                   </span>
                 </div>
-                <span className="text-[11px] font-mono text-slate-400 shrink-0">
+                <span className="text-[11px] font-mono text-ink-600 shrink-0">
                   {ev.timestamp}
                 </span>
               </div>
 
-              <p className="text-slate-300 font-sans leading-relaxed">{ev.details}</p>
+              <p className="text-ink-700 font-sans leading-relaxed">{ev.details}</p>
 
-              <div className="pt-2 border-t border-navy-700/60 flex flex-col sm:flex-row sm:items-center justify-between text-[11px] font-mono text-slate-500 gap-1">
+              <div className="pt-2 border-t border-navy-700/60 flex flex-col sm:flex-row sm:items-center justify-between text-[11px] font-mono text-ink-500 gap-1">
                 <span>Actor: {ev.actor}</span>
-                <span className="truncate max-w-sm text-emerald-400/80">Hash: {ev.hash}</span>
+                <span className="truncate max-w-sm text-semantic-success/80">Hash: {ev.hash}</span>
               </div>
             </div>
           </div>

@@ -322,53 +322,55 @@ export default function App() {
   // 1. Loading State
   if (authLoading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-navy-950 text-white font-sans">
+      <div className="h-screen flex items-center justify-center bg-canvas text-ink-900 font-sans">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs text-slate-400 font-mono">
-            Verifying TenderForge Cryptographic Session...
+          <div className="w-7 h-7 border-2 border-burgundy-700 border-t-transparent rounded-full animate-spin" />
+          <p className="text-xs text-ink-500 font-mono">
+            Verifying session...
           </p>
         </div>
       </div>
     );
   }
 
-  // 2. Unauthenticated Login / Register Canvas (NO EMOJIS)
+  // 2. Unauthenticated Login / Register Canvas
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-navy-950 p-6 text-slate-100 font-sans">
-        <div className="w-full max-w-md bg-navy-900 border border-navy-700/80 rounded-2xl p-8 shadow-2xl space-y-6">
-          <div className="flex flex-col items-center text-center space-y-3">
+      <div className="min-h-screen flex items-center justify-center bg-canvas p-6 text-ink-900 font-sans">
+        <div className="w-full max-w-md bg-surface border border-warm-200 rounded-lg p-8 shadow-card-subtle space-y-6">
+          <div className="flex flex-col items-center text-center space-y-2.5">
             <BrandLogo />
-            <p className="text-xs text-slate-400 max-w-xs">
-              Enterprise Bid Intelligence & Trustworthy Proposal Preparation Platform
+            <p className="text-xs text-ink-600 max-w-xs">
+              Enterprise Bid Intelligence &amp; Proposal Governance Platform
             </p>
           </div>
 
           {authError && (
-            <div className="p-3 bg-rose-950/80 border border-rose-800 text-rose-200 text-xs rounded-xl flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <div role="alert" className="p-3 bg-semantic-error-bg border border-semantic-error-border text-semantic-error text-xs rounded-md flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{authError}</span>
             </div>
           )}
 
-          <div className="flex border-b border-navy-700 text-xs">
+          <div className="flex border-b border-warm-200 text-xs">
             <button
+              type="button"
               onClick={() => setAuthMode('login')}
               className={`flex-1 py-2.5 font-medium border-b-2 transition ${
                 authMode === 'login'
-                  ? 'border-cyan-400 text-white font-bold'
-                  : 'border-transparent text-slate-400 hover:text-slate-300'
+                  ? 'border-burgundy-700 text-burgundy-700 font-semibold'
+                  : 'border-transparent text-ink-500 hover:text-ink-800'
               }`}
             >
               Sign In
             </button>
             <button
+              type="button"
               onClick={() => setAuthMode('register')}
               className={`flex-1 py-2.5 font-medium border-b-2 transition ${
                 authMode === 'register'
-                  ? 'border-cyan-400 text-white font-bold'
-                  : 'border-transparent text-slate-400 hover:text-slate-300'
+                  ? 'border-burgundy-700 text-burgundy-700 font-semibold'
+                  : 'border-transparent text-ink-500 hover:text-ink-800'
               }`}
             >
               Register Organization
@@ -384,38 +386,40 @@ export default function App() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Work Email</label>
+                <label htmlFor="login-email" className="block text-xs font-medium text-ink-700 mb-1.5">Work Email</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
+                    id="login-email"
                     type="email"
                     required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-navy-950 border border-navy-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500 font-mono"
+                    className="w-full pl-9 pr-3 py-2 bg-canvas border border-warm-300 rounded-md text-xs text-ink-900 focus:outline-none focus:border-burgundy-700 font-mono"
                     placeholder="user@organization.com"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                <label htmlFor="login-password" className="block text-xs font-medium text-ink-700 mb-1.5">Password</label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
+                    id="login-password"
                     type="password"
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-navy-950 border border-navy-700 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500 font-mono"
+                    className="w-full pl-9 pr-3 py-2 bg-canvas border border-warm-300 rounded-md text-xs text-ink-900 focus:outline-none focus:border-burgundy-700 font-mono"
                     placeholder="••••••••••••"
                   />
                 </div>
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl transition shadow-lg shadow-blue-950 flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 bg-burgundy-700 hover:bg-burgundy-800 text-white font-semibold text-xs rounded-md transition flex items-center justify-center gap-1.5"
               >
-                Authenticate Session
+                Sign In
               </button>
             </form>
           ) : (
@@ -427,45 +431,49 @@ export default function App() {
               className="space-y-3"
             >
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
+                <label htmlFor="reg-fullname" className="block text-xs font-medium text-ink-700 mb-1">Full Name</label>
                 <input
+                  id="reg-fullname"
                   type="text"
                   required
                   value={regFullName}
                   onChange={(e) => setRegFullName(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-navy-950 border border-navy-700 rounded-xl text-xs text-white"
+                  className="w-full px-3 py-2 bg-canvas border border-warm-300 rounded-md text-xs text-ink-900 focus:outline-none focus:border-burgundy-700"
                   placeholder="Elena Vance"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Work Email</label>
+                <label htmlFor="reg-email" className="block text-xs font-medium text-ink-700 mb-1">Work Email</label>
                 <input
+                  id="reg-email"
                   type="email"
                   required
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-navy-950 border border-navy-700 rounded-xl text-xs text-white font-mono"
-                  placeholder="elena@defense.com"
+                  className="w-full px-3 py-2 bg-canvas border border-warm-300 rounded-md text-xs text-ink-900 focus:outline-none focus:border-burgundy-700 font-mono"
+                  placeholder="elena@organization.com"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Password</label>
+                <label htmlFor="reg-password" className="block text-xs font-medium text-ink-700 mb-1">Password</label>
                 <input
+                  id="reg-password"
                   type="password"
                   required
                   value={regPassword}
                   onChange={(e) => setRegPassword(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-navy-950 border border-navy-700 rounded-xl text-xs text-white font-mono"
+                  className="w-full px-3 py-2 bg-canvas border border-warm-300 rounded-md text-xs text-ink-900 focus:outline-none focus:border-burgundy-700 font-mono"
                   placeholder="••••••••••••"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Role</label>
+                  <label htmlFor="reg-role" className="block text-xs font-medium text-ink-700 mb-1">Role</label>
                   <select
+                    id="reg-role"
                     value={regRole}
                     onChange={(e: any) => setRegRole(e.target.value)}
-                    className="w-full px-2 py-1.5 bg-navy-950 border border-navy-700 rounded-xl text-xs text-white"
+                    className="w-full px-2.5 py-2 bg-canvas border border-warm-300 rounded-md text-xs text-ink-900 focus:outline-none focus:border-burgundy-700"
                   >
                     <option value="Author">Author</option>
                     <option value="Reviewer">Reviewer</option>
@@ -474,50 +482,54 @@ export default function App() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Organization</label>
+                  <label htmlFor="reg-org" className="block text-xs font-medium text-ink-700 mb-1">Organization</label>
                   <input
+                    id="reg-org"
                     type="text"
                     required
                     value={regOrg}
                     onChange={(e) => setRegOrg(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-navy-950 border border-navy-700 rounded-xl text-xs text-white"
+                    className="w-full px-3 py-2 bg-canvas border border-warm-300 rounded-md text-xs text-ink-900 focus:outline-none focus:border-burgundy-700"
                   />
                 </div>
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl transition mt-2 shadow-lg shadow-blue-950"
+                className="w-full py-2.5 bg-burgundy-700 hover:bg-burgundy-800 text-white font-semibold text-xs rounded-md transition mt-2"
               >
                 Register Account
               </button>
             </form>
           )}
 
-          <div className="pt-4 border-t border-navy-700/80">
-            <p className="text-[10px] text-slate-400 uppercase tracking-wider mb-2 font-mono">
-              Verified Enterprise Demo Profiles:
+          <div className="pt-4 border-t border-warm-200">
+            <p className="text-[11px] text-ink-500 uppercase tracking-wider mb-2 font-medium">
+              Demo Profiles
             </p>
             <div className="space-y-1.5">
               <button
+                type="button"
                 onClick={() => handleLogin('admin@tenderforge.com', 'TenderForgeAdmin2026!')}
-                className="w-full text-left px-3 py-2 bg-navy-950 hover:bg-navy-800 border border-navy-700/80 rounded-xl text-xs flex justify-between items-center transition"
+                className="w-full text-left px-3 py-2 bg-canvas hover:bg-canvas-subtle border border-warm-200 rounded-md text-xs flex justify-between items-center transition"
               >
-                <span className="font-semibold text-cyan-400">Administrator</span>
-                <span className="text-slate-400 font-mono text-[11px]">admin@tenderforge.com</span>
+                <span className="font-semibold text-burgundy-700">Administrator</span>
+                <span className="text-ink-500 font-mono text-[11px]">admin@tenderforge.com</span>
               </button>
               <button
+                type="button"
                 onClick={() => handleLogin('author@tenderforge.com', 'TenderForgeAuthor2026!')}
-                className="w-full text-left px-3 py-2 bg-navy-950 hover:bg-navy-800 border border-navy-700/80 rounded-xl text-xs flex justify-between items-center transition"
+                className="w-full text-left px-3 py-2 bg-canvas hover:bg-canvas-subtle border border-warm-200 rounded-md text-xs flex justify-between items-center transition"
               >
-                <span className="font-semibold text-blue-400">Proposal Architect</span>
-                <span className="text-slate-400 font-mono text-[11px]">author@tenderforge.com</span>
+                <span className="font-semibold text-ink-800">Proposal Architect</span>
+                <span className="text-ink-500 font-mono text-[11px]">author@tenderforge.com</span>
               </button>
               <button
+                type="button"
                 onClick={() => handleLogin('reviewer@tenderforge.com', 'TenderForgeReviewer2026!')}
-                className="w-full text-left px-3 py-2 bg-navy-950 hover:bg-navy-800 border border-navy-700/80 rounded-xl text-xs flex justify-between items-center transition"
+                className="w-full text-left px-3 py-2 bg-canvas hover:bg-canvas-subtle border border-warm-200 rounded-md text-xs flex justify-between items-center transition"
               >
-                <span className="font-semibold text-purple-400">Compliance Auditor</span>
-                <span className="text-slate-400 font-mono text-[11px]">reviewer@tenderforge.com</span>
+                <span className="font-semibold text-ink-800">Compliance Auditor</span>
+                <span className="text-ink-500 font-mono text-[11px]">reviewer@tenderforge.com</span>
               </button>
             </div>
           </div>
@@ -529,26 +541,27 @@ export default function App() {
   const activeTender = tenders.find((t) => t.id === activeTenderId) || tenders[0];
 
   return (
-    <div className="min-h-screen flex bg-navy-950 text-slate-100 font-sans">
+    <div className="min-h-screen flex bg-canvas text-ink-900 font-sans">
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed top-4 right-4 z-50 px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl flex items-center gap-2 border animate-fade-in ${
+          role="status"
+          className={`fixed top-4 right-4 z-50 px-4 py-2.5 rounded-md text-xs font-medium shadow-dropdown flex items-center gap-2 border ${
             toast.type === 'success'
-              ? 'bg-emerald-950/90 border-emerald-700 text-emerald-200'
-              : 'bg-rose-950/90 border-rose-700 text-rose-200'
+              ? 'bg-semantic-success-bg border-semantic-success-border text-semantic-success'
+              : 'bg-semantic-error-bg border-semantic-error-border text-semantic-error'
           }`}
         >
           {toast.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           ) : (
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           )}
           <span>{toast.message}</span>
         </div>
       )}
 
-      {/* 1. Left Collapsible Sidebar (Grouped A-F with Brand Logo & Bottom Cards) */}
+      {/* Left Collapsible Sidebar */}
       <Sidebar
         activeTab={activeTab}
         onSelectTab={(tab) => {
@@ -556,16 +569,15 @@ export default function App() {
           setMobileMenuOpen(false);
         }}
         switchStatus={switchStatus}
-        organizationName={organizations[0]?.name || 'Apex Global Defense'}
+        organizationName={organizations[0]?.name || ''}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      {/* 2. Main Content Canvas */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-navy-950">
-        {/* Top Header Bar (Active pursuit selector, est value badge, search, notifications, profile) */}
+      {/* Main Content Canvas */}
+      <div className="flex-1 flex flex-col overflow-hidden bg-canvas">
         <Header
           user={user}
           tenders={tenders}
@@ -583,7 +595,7 @@ export default function App() {
         />
 
         {/* Dynamic View Canvas */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-navy-950">
+        <main className="flex-1 overflow-y-auto p-5 md:p-7 bg-canvas">
           {/* GROUP A: OVERVIEW */}
           {activeTab === 'dashboard' && (
             <DashboardView

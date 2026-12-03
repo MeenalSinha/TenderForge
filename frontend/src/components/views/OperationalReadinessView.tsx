@@ -50,17 +50,17 @@ export const OperationalReadinessView: React.FC<OperationalReadinessViewProps> =
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-navy-700/60 pb-4">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Activity className="w-5 h-5 text-emerald-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <Activity className="w-5 h-5 text-semantic-success" />
             Operational &amp; Release Readiness
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Job/connector/webhook health, isolated backup restore verification, and production preflight checks.
           </p>
         </div>
         <button
           onClick={handleRunBackupVerify}
-          className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5"
+          className="px-3.5 py-2 bg-semantic-success hover:opacity-90 text-ink-900 rounded-md text-xs font-semibold flex items-center gap-1.5"
         >
           <DatabaseBackup className="w-3.5 h-3.5" />
           Verify Backup Restore
@@ -68,37 +68,37 @@ export const OperationalReadinessView: React.FC<OperationalReadinessViewProps> =
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-center gap-2">
+        <div className="p-3 bg-semantic-error-bg border border-semantic-error-border rounded-md text-xs text-semantic-error flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {backupMsg && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 font-mono">
+        <div className="p-3 bg-semantic-success-bg border border-semantic-success-border rounded-md text-xs text-semantic-success font-mono">
           {backupMsg}
         </div>
       )}
 
       {summary && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-          <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
-            <div className="text-slate-400">Queued / Failed Jobs</div>
-            <div className="text-lg font-bold text-white mt-1">
+          <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-md">
+            <div className="text-ink-600">Queued / Failed Jobs</div>
+            <div className="text-lg font-bold text-ink-900 mt-1">
               {summary.jobs?.queued_or_running} / {summary.jobs?.failed}
             </div>
           </div>
-          <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
-            <div className="text-slate-400">Failed Connectors</div>
-            <div className="text-lg font-bold text-white mt-1">{summary.connectors?.failed_runs}</div>
+          <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-md">
+            <div className="text-ink-600">Failed Connectors</div>
+            <div className="text-lg font-bold text-ink-900 mt-1">{summary.connectors?.failed_runs}</div>
           </div>
-          <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
-            <div className="text-slate-400">Dead-Letter Webhooks</div>
-            <div className="text-lg font-bold text-white mt-1">{summary.webhooks?.dead_letter}</div>
+          <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-md">
+            <div className="text-ink-600">Dead-Letter Webhooks</div>
+            <div className="text-lg font-bold text-ink-900 mt-1">{summary.webhooks?.dead_letter}</div>
           </div>
-          <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
-            <div className="text-slate-400">Environment / Version</div>
-            <div className="text-lg font-bold text-cyan-400 mt-1">
+          <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-md">
+            <div className="text-ink-600">Environment / Version</div>
+            <div className="text-lg font-bold text-burgundy-700 mt-1">
               {summary.environment} v{summary.app_version}
             </div>
           </div>
@@ -106,15 +106,15 @@ export const OperationalReadinessView: React.FC<OperationalReadinessViewProps> =
       )}
 
       {preflight && (
-        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl space-y-2 text-xs">
-          <div className="font-bold text-white flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-md space-y-2 text-xs">
+          <div className="font-bold text-ink-900 flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-semantic-success" />
             Release Preflight ({preflight.ready_for_release ? 'READY' : 'ATTENTION_REQUIRED'})
           </div>
           {preflight.checks?.map((c: any) => (
             <div key={c.check} className="flex justify-between py-1 border-b border-navy-800">
-              <span className="text-slate-300 font-mono">{c.check}</span>
-              <span className={c.passed ? 'text-emerald-400' : 'text-rose-400'}>
+              <span className="text-ink-700 font-mono">{c.check}</span>
+              <span className={c.passed ? 'text-semantic-success' : 'text-semantic-error'}>
                 {c.passed ? 'PASS' : 'FAIL'}
               </span>
             </div>

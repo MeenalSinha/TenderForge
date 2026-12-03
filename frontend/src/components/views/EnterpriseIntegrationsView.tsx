@@ -52,17 +52,17 @@ export const EnterpriseIntegrationsView: React.FC<EnterpriseIntegrationsViewProp
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-navy-700/60 pb-4">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Share2 className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <Share2 className="w-5 h-5 text-burgundy-700" />
             Enterprise Integrations &amp; API Ecosystem
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             SSRF-protected enterprise connectors, scoped API keys, and HMAC-signed webhook subscriptions.
           </p>
         </div>
         <button
           onClick={handleCreateKey}
-          className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5"
+          className="px-3.5 py-2 bg-burgundy-700 hover:bg-burgundy-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5"
         >
           <KeyRound className="w-3.5 h-3.5" />
           Issue API Key
@@ -70,47 +70,47 @@ export const EnterpriseIntegrationsView: React.FC<EnterpriseIntegrationsViewProp
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-center gap-2">
+        <div className="p-3 bg-semantic-error-bg border border-semantic-error-border rounded-md text-xs text-semantic-error flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {newKeySecret && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 font-mono">
+        <div className="p-3 bg-semantic-success-bg border border-semantic-success-border rounded-md text-xs text-semantic-success font-mono">
           Copy secret now (shown once): {newKeySecret}
         </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
-          <div className="font-bold text-white mb-2">Configured Integrations ({integrations.length})</div>
+        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-md">
+          <div className="font-bold text-ink-900 mb-2">Configured Integrations ({integrations.length})</div>
           {integrations.map((i) => (
             <div key={i.id} className="py-1.5 border-b border-navy-800 flex justify-between">
-              <span className="text-slate-200">{i.name} ({i.category})</span>
-              <span className="font-mono text-amber-300">{i.health_status}</span>
+              <span className="text-ink-800">{i.name} ({i.category})</span>
+              <span className="font-mono text-semantic-warning">{i.health_status}</span>
             </div>
           ))}
         </div>
-        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
-          <div className="font-bold text-white mb-2 flex items-center gap-1.5">
-            <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> API Keys ({apiKeys.length})
+        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-md">
+          <div className="font-bold text-ink-900 mb-2 flex items-center gap-1.5">
+            <KeyRound className="w-3.5 h-3.5 text-burgundy-700" /> API Keys ({apiKeys.length})
           </div>
           {apiKeys.map((k) => (
             <div key={k.id} className="py-1.5 border-b border-navy-800 flex justify-between">
-              <span className="text-slate-200">{k.name} ({k.key_prefix}...)</span>
-              <span className="font-mono text-cyan-400">{k.status}</span>
+              <span className="text-ink-800">{k.name} ({k.key_prefix}...)</span>
+              <span className="font-mono text-burgundy-700">{k.status}</span>
             </div>
           ))}
         </div>
-        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl">
-          <div className="font-bold text-white mb-2 flex items-center gap-1.5">
-            <Webhook className="w-3.5 h-3.5 text-cyan-400" /> Webhooks ({webhooks.length})
+        <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-md">
+          <div className="font-bold text-ink-900 mb-2 flex items-center gap-1.5">
+            <Webhook className="w-3.5 h-3.5 text-burgundy-700" /> Webhooks ({webhooks.length})
           </div>
           {webhooks.map((w) => (
             <div key={w.id} className="py-1.5 border-b border-navy-800 flex justify-between">
-              <span className="text-slate-200 truncate max-w-[180px]">{w.target_url}</span>
-              <span className="font-mono text-emerald-400">{w.is_active ? 'active' : 'revoked'}</span>
+              <span className="text-ink-800 truncate max-w-[180px]">{w.target_url}</span>
+              <span className="font-mono text-semantic-success">{w.is_active ? 'active' : 'revoked'}</span>
             </div>
           ))}
         </div>

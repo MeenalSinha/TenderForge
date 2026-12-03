@@ -149,11 +149,11 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-navy-700/60 pb-4">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-semantic-success" />
             Bid Readiness &amp; Controlled Handover
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Deterministic readiness gates and tamper-evident bid package manifest (external buyer submission remains manual).
           </p>
         </div>
@@ -161,7 +161,7 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
           <button
             onClick={handleAssess}
             disabled={loading}
-            className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+            className="px-3.5 py-2 bg-burgundy-700 hover:bg-burgundy-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Assess Readiness
@@ -169,7 +169,7 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
           <button
             onClick={handleGeneratePackage}
             disabled={loading}
-            className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+            className="px-3.5 py-2 bg-semantic-success hover:opacity-90 text-ink-900 rounded-md text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
           >
             <Package className="w-3.5 h-3.5" />
             Generate Package
@@ -178,33 +178,33 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
       </div>
 
       {error && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300">
+        <div className="p-3 bg-semantic-error-bg border border-semantic-error-border rounded-md text-xs text-semantic-error">
           {error}
         </div>
       )}
 
       {notice && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300">
+        <div className="p-3 bg-semantic-success-bg border border-semantic-success-border rounded-md text-xs text-semantic-success">
           {notice}
         </div>
       )}
 
       {!assessment ? (
-        <div className="p-6 bg-navy-850 border border-navy-700/60 rounded-2xl text-xs text-slate-400">
+        <div className="p-6 bg-navy-850 border border-navy-700/60 rounded-lg text-xs text-ink-600">
           No readiness assessment recorded yet for this tender. Click &ldquo;Assess Readiness&rdquo; to evaluate all gates.
         </div>
       ) : (
-        <div className="p-5 bg-navy-850 border border-navy-700/60 rounded-2xl space-y-4">
+        <div className="p-5 bg-navy-850 border border-navy-700/60 rounded-lg space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-bold text-white">Status: {assessment.overall_status}</span>
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-sm font-bold text-ink-900">Status: {assessment.overall_status}</span>
+            <span className="text-xs font-mono text-ink-600">
               Proposal v{assessment.proposal_version} | Policy {assessment.policy_version}
             </span>
           </div>
           {assessment.blocking_reasons?.length > 0 && (
             <div className="space-y-1">
               {assessment.blocking_reasons.map((r: string, idx: number) => (
-                <div key={idx} className="flex items-center gap-2 text-xs text-rose-400">
+                <div key={idx} className="flex items-center gap-2 text-xs text-semantic-error">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>{r}</span>
                 </div>
@@ -214,7 +214,7 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
           {assessment.warnings?.length > 0 && (
             <div className="space-y-1">
               {assessment.warnings.map((w: any, idx: number) => (
-                <div key={idx} className="flex items-center gap-2 text-xs text-amber-300">
+                <div key={idx} className="flex items-center gap-2 text-xs text-semantic-warning">
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                   <span>{w.domain}: {w.reason}</span>
                 </div>
@@ -224,7 +224,7 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
           {assessment.passed_checks?.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {assessment.passed_checks.map((c: any, idx: number) => (
-                <div key={idx} className="flex items-center gap-2 text-xs text-emerald-400">
+                <div key={idx} className="flex items-center gap-2 text-xs text-semantic-success">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>{c.domain}: {c.detail}</span>
                 </div>
@@ -235,53 +235,53 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
       )}
 
       <div className="space-y-3">
-        <h3 className="text-sm font-bold text-white">Generated Bid Packages</h3>
+        <h3 className="text-sm font-bold text-ink-900">Generated Bid Packages</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
           <input
             type="text"
             placeholder="Handover recipient name"
             value={handoverRecipient}
             onChange={(e) => setHandoverRecipient(e.target.value)}
-            className="px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-white"
+            className="px-3 py-2 bg-navy-900 border border-navy-700 rounded-md text-ink-900"
           />
           <input
             type="text"
             placeholder="Handover channel"
             value={handoverChannel}
             onChange={(e) => setHandoverChannel(e.target.value)}
-            className="px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-white"
+            className="px-3 py-2 bg-navy-900 border border-navy-700 rounded-md text-ink-900"
           />
           <input
             type="text"
             placeholder="Revocation reason (min 5 chars)"
             value={revokeReason}
             onChange={(e) => setRevokeReason(e.target.value)}
-            className="px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-white"
+            className="px-3 py-2 bg-navy-900 border border-navy-700 rounded-md text-ink-900"
           />
         </div>
         {packages.length === 0 ? (
-          <p className="text-xs text-slate-400">No bid packages generated yet.</p>
+          <p className="text-xs text-ink-600">No bid packages generated yet.</p>
         ) : (
           <div className="space-y-2">
             {packages.map((p: any) => (
-              <div key={p.id} className="p-4 bg-navy-850 border border-navy-700/60 rounded-xl space-y-2 text-xs">
+              <div key={p.id} className="p-4 bg-navy-850 border border-navy-700/60 rounded-md space-y-2 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold text-white">Package v{p.package_version}</span>
-                    <span className="ml-2 font-mono text-cyan-400">{p.status}</span>
-                    <div className="text-[11px] font-mono text-slate-400 mt-1">SHA-256: {p.archive_sha256}</div>
+                    <span className="font-bold text-ink-900">Package v{p.package_version}</span>
+                    <span className="ml-2 font-mono text-burgundy-700">{p.status}</span>
+                    <div className="text-[11px] font-mono text-ink-600 mt-1">SHA-256: {p.archive_sha256}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => handleVerifyPackage(p.id)}
-                      className="px-2.5 py-1.5 bg-navy-800 hover:bg-navy-700 text-slate-200 rounded-lg"
+                      className="px-2.5 py-1.5 bg-navy-800 hover:bg-navy-700 text-ink-800 rounded-lg"
                     >
                       Verify
                     </button>
                     {p.status !== 'REVOKED' && p.status !== 'SUPERSEDED' && (
                       <button
                         onClick={() => handleDownloadPackage(p.id, p.package_version)}
-                        className="px-2.5 py-1.5 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 rounded-lg flex items-center gap-1"
+                        className="px-2.5 py-1.5 bg-blue-600/20 hover:bg-blue-600/30 text-semantic-info rounded-lg flex items-center gap-1"
                       >
                         <Download className="w-3 h-3" />
                         Download
@@ -290,7 +290,7 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
                     {p.status === 'GENERATED' && (
                       <button
                         onClick={() => handleHandoverPackage(p.id)}
-                        className="px-2.5 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 rounded-lg flex items-center gap-1"
+                        className="px-2.5 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-semantic-success rounded-lg flex items-center gap-1"
                       >
                         <Send className="w-3 h-3" />
                         Handover
@@ -299,7 +299,7 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
                     {p.status !== 'REVOKED' && (
                       <button
                         onClick={() => handleRevokePackage(p.id)}
-                        className="px-2.5 py-1.5 bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 rounded-lg flex items-center gap-1"
+                        className="px-2.5 py-1.5 bg-rose-600/20 hover:bg-rose-600/30 text-semantic-error rounded-lg flex items-center gap-1"
                       >
                         <XCircle className="w-3 h-3" />
                         Revoke
@@ -308,7 +308,7 @@ export const BidReadinessView: React.FC<BidReadinessViewProps> = ({ tenderId }) 
                   </div>
                 </div>
                 {verificationResult[p.id] && (
-                  <div className={`text-[11px] font-mono ${verificationResult[p.id].valid ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <div className={`text-[11px] font-mono ${verificationResult[p.id].valid ? 'text-semantic-success' : 'text-semantic-error'}`}>
                     {verificationResult[p.id].valid ? 'VERIFIED: Integrity intact.' : `INVALID: ${verificationResult[p.id].reason}`}
                   </div>
                 )}

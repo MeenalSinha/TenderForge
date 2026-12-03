@@ -85,18 +85,18 @@ export const AgentActivityView: React.FC<AgentActivityViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-navy-700/60">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Bot className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-bold text-ink-900 flex items-center gap-2">
+            <Bot className="w-5 h-5 text-burgundy-700" />
             AI Agent Subsystem & Mesh Registry
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-600 mt-1">
             Status, registered MCP tools, execution history, and capability boundaries for the 5 specialized AI agents.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => onNavigateTab('war_room')}
-            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
+            className="px-3.5 py-1.5 bg-burgundy-700 hover:bg-burgundy-800 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
           >
             Open Switch War Room <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -104,29 +104,29 @@ export const AgentActivityView: React.FC<AgentActivityViewProps> = ({
       </div>
 
       {/* Connectivity Banner */}
-      <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-4 bg-navy-850 border border-navy-700/60 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+          <div className="w-10 h-10 rounded-md bg-burgundy-50 border border-burgundy-200 flex items-center justify-center text-burgundy-700 shrink-0">
             <Zap className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-sm font-bold text-white flex items-center gap-2">
+            <div className="text-sm font-bold text-ink-900 flex items-center gap-2">
               Subsystem Mode:{' '}
               {isMeshConnected
                 ? 'Switch Mesh Synchronized'
                 : isBroker
                 ? 'Internal Agent Broker Active'
                 : 'Offline'}
-              <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+              <span className="text-[10px] font-mono text-semantic-success bg-semantic-success-bg px-2 py-0.5 rounded border border-emerald-500/20">
                 5 Agents Online
               </span>
             </div>
-            <div className="text-xs text-slate-400 mt-0.5">
+            <div className="text-xs text-ink-600 mt-0.5">
               {switchStatus?.message || 'Switch Multi-Agent orchestration broker fully operational.'}
             </div>
           </div>
         </div>
-        <div className="text-xs font-mono text-cyan-400 bg-navy-900 px-3 py-2 rounded-xl border border-navy-700 shrink-0">
+        <div className="text-xs font-mono text-burgundy-700 bg-navy-900 px-3 py-2 rounded-md border border-navy-700 shrink-0">
           MCP Tools Registered: {switchStatus?.tools_registered || 31}
         </div>
       </div>
@@ -136,36 +136,36 @@ export const AgentActivityView: React.FC<AgentActivityViewProps> = ({
         {agents.map((ag) => (
           <div
             key={ag.id}
-            className="p-5 bg-navy-850 border border-navy-700/60 rounded-2xl shadow-lg flex flex-col justify-between space-y-4 hover:border-navy-700 transition"
+            className="p-5 bg-navy-850 border border-navy-700/60 rounded-lg shadow-lg flex flex-col justify-between space-y-4 hover:border-navy-700 transition"
           >
             <div className="space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-bold text-sm text-white">{ag.name}</h3>
-                  <span className="text-xs font-mono text-cyan-400 font-semibold">{ag.handle}</span>
+                  <h3 className="font-bold text-sm text-ink-900">{ag.name}</h3>
+                  <span className="text-xs font-mono text-burgundy-700 font-semibold">{ag.handle}</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-semantic-success-bg text-semantic-success border border-semantic-success-border flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> {ag.status}
                 </span>
               </div>
 
-              <div className="text-[11px] font-semibold text-slate-300 font-mono">
+              <div className="text-[11px] font-semibold text-ink-700 font-mono">
                 {ag.role}
               </div>
 
-              <p className="text-xs text-slate-400 leading-relaxed font-sans">
+              <p className="text-xs text-ink-600 leading-relaxed font-sans">
                 {ag.description}
               </p>
 
               <div className="space-y-1.5 pt-1">
-                <div className="text-[10px] text-slate-500 uppercase tracking-wider font-mono">
+                <div className="text-[10px] text-ink-500 uppercase tracking-wider font-mono">
                   Permitted MCP Tools
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {ag.tools.map((t) => (
                     <span
                       key={t}
-                      className="px-2 py-0.5 bg-navy-900 border border-navy-750 text-[10px] font-mono text-slate-300 rounded"
+                      className="px-2 py-0.5 bg-navy-900 border border-navy-750 text-[10px] font-mono text-ink-700 rounded"
                     >
                       {t}
                     </span>
@@ -174,9 +174,9 @@ export const AgentActivityView: React.FC<AgentActivityViewProps> = ({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-navy-700/60 text-xs font-mono flex items-center justify-between text-slate-400">
+            <div className="pt-3 border-t border-navy-700/60 text-xs font-mono flex items-center justify-between text-ink-600">
               <span>Ops: {ag.completedOps} completed</span>
-              <span className="text-slate-500">Active {ag.lastActive}</span>
+              <span className="text-ink-500">Active {ag.lastActive}</span>
             </div>
           </div>
         ))}
