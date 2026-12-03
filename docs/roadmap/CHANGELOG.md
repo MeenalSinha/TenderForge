@@ -26,3 +26,11 @@
 - **Fix:** Routed extraction through `ai_gateway.extract_tender_intelligence()` with honest `model_used` reporting.
 - **Finding (AUD-03 / AUD-04):** Wired `recover_stale_jobs()` on startup, exposed `/opportunities/compare`, `/proposals/{id}/coverage`, `/tenders/{id}/submission-gate`, and enforced critical-amendment submission gate (HTTP 409) in `submit_bid`.
 - **Verification Evidence:** `tests/security/test_phases_4_12_audit_regression.py` (2/2 passed), full `pytest tests -q` (160 passed), `ruff check backend` (0 violations).
+
+---
+
+## 2026-12-03 — Phases 13 & 14 Implementation & Verification
+- **Phase 13:** Implemented `BidReadinessService`, versioned `BidReadinessAssessment`, tamper-evident `BidPackage`/`BidPackageArtifact`/`BidHandoverRecord` in `ExportService`, `bid_finalization.py` routes, and `BidReadinessView.tsx`.
+- **Phase 14:** Extended `BidOutcomeService` & `bid_outcomes.py` with validation, provenance, append-only `BidOutcomeRevision`, `BidDebrief`, `BidLearningRecommendation` (human-reviewed), and `BidOutcomeWorkspaceView.tsx`.
+- **Migration:** `009_phase13_14_finalization_outcomes.py` verified (`upgrade` -> `downgrade` -> `re-upgrade` on SQLite).
+- **Verification Evidence:** `pytest tests -q` (165 passed), `ruff check backend` (0 violations), `frontend` `eslint`/`tsc`/`vite build` (0 errors).

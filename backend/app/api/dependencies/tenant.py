@@ -14,6 +14,10 @@ from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
     BidEvaluation,
+    BidLearningRecommendation,
+    BidOutcomeRecord,
+    BidPackage,
+    BidReadinessAssessment,
     BidRisk,
     BidSubmissionRecord,
     EvidenceRequirementLink,
@@ -310,3 +314,61 @@ def resolve_submission(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bid submission not found.")
     resolve_tender(db, principal, str(sub.tender_id))
     return sub
+
+
+def resolve_readiness_assessment(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    assessment_id: str,
+) -> BidReadinessAssessment:
+    """Verify the principal belongs to the readiness assessment's organization."""
+    rec = db.query(BidReadinessAssessment).filter(BidReadinessAssessment.id == assessment_id).first()
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Readiness assessment not found.")
+    resolve_organization(db, principal, str(rec.organization_id))
+    return rec
+
+
+def resolve_bid_package(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    package_id: str,
+) -> BidPackage:
+    """Verify the principal belongs to the bid package's organization."""
+    pkg = db.query(BidPackage).filter(BidPackage.id == package_id).first()
+    if not pkg:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bid package not found.")
+    resolve_organization(db, principal, str(pkg.organization_id))
+    return pkg
+
+
+def resolve_outcome(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    outcome_id: str,
+) -> BidOutcomeRecord:
+    """Verify the principal belongs to the bid outcome's organization."""
+    rec = db.query(BidOutcomeRecord).filter(BidOutcomeRecord.id == outcome_id).first()
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bid outcome not found.")
+    resolve_organization(db, principal, str(rec.organization_id))
+    return rec
+
+
+def resolve_recommendation(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    recommendation_id: str,
+) -> BidLearningRecommendation:
+    """Verify the principal belongs to the learning recommendation's organization."""
+    rec = (
+        db.query(BidLearningRecommendation)
+        .filter(BidLearningRecommendation.id == recommendation_id)
+        .first()
+    )
+    if not rec:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Learning recommendation not found."
+        )
+    resolve_organization(db, principal, str(rec.organization_id))
+    return rec

@@ -18,6 +18,7 @@ from backend.app.api.routes import (
     analytics_router,
     auth_router,
     bid_decision_router,
+    bid_finalization_router,
     bid_outcomes_router,
     compliance_router,
     deadlines_router,
@@ -227,6 +228,7 @@ def create_app() -> FastAPI:
     app.include_router(monitoring_router, prefix=settings.API_V1_PREFIX)
     app.include_router(market_router, prefix=settings.API_V1_PREFIX)
     app.include_router(bid_outcomes_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(bid_finalization_router, prefix=settings.API_V1_PREFIX)
     app.include_router(knowledge_router, prefix=settings.API_V1_PREFIX)
     app.include_router(notifications_router, prefix=settings.API_V1_PREFIX)
 

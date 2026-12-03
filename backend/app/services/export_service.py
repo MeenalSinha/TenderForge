@@ -5,12 +5,13 @@ Generates submission-ready bundles containing DOCX proposals, XLSX compliance ma
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -21,10 +22,17 @@ from backend.app.core.errors import EntityNotFoundError, SecurityError
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
     BidAudit,
+    BidHandoverRecord,
+    BidPackage,
+    BidPackageArtifact,
+    BidRisk,
     ComplianceMatrix,
+    FinancialProposal,
     HumanApproval,
     Proposal,
     Tender,
+    TenderAmendment,
+    Workspace,
 )
 from backend.app.services.approval_service import ApprovalService
 from backend.app.services.compliance_service import ComplianceService
@@ -218,3 +226,292 @@ class ExportService:
 
         logger.info(f"Generated bid package bundle for tender {tender_id} at {zip_path}")
         return str(zip_path)
+
+    @staticmethod
+    def _sha256_bytes(data: bytes) -> str:
+        return hashlib.sha256(data).hexdigest()
+
+    def generate_validated_bid_package(
+        self,
+        db: Session,
+        tender_id: str,
+        user_id: str,
+    ) -> BidPackage:
+        """Run deterministic readiness gate, build tamper-evident ZIP, and persist manifest."""
+        from backend.app.services.bid_readiness_service import BidReadinessService
+
+        readiness = BidReadinessService().assess_readiness(
+            db=db, tender_id=tender_id, assessed_by_user_id=user_id
+        )
+        if readiness.overall_status == "BLOCKED":
+            raise SecurityError(
+                f"Bid package generation blocked by readiness gate: {'; '.join(readiness.blocking_reasons)}"
+            )
+
+        tender = db.query(Tender).filter(Tender.id == tender_id).first()
+        ws = db.query(Workspace).filter(Workspace.id == tender.workspace_id).first()
+        proposal = db.query(Proposal).filter(Proposal.id == readiness.proposal_id).first()
+        if not tender or not ws or not proposal:
+            raise EntityNotFoundError("Tender, workspace, or proposal not found.")
+
+        existing_count = db.query(BidPackage).filter(BidPackage.tender_id == tender_id).count()
+        pkg_version = existing_count + 1
+
+        # Supersede prior non-revoked packages
+        db.query(BidPackage).filter(
+            BidPackage.tender_id == tender_id,
+            BidPackage.status.in_(["GENERATED", "READY"]),
+        ).update({"status": "SUPERSEDED"})
+
+        rel_key = f"exports/{ws.organization_id}/{tender_id}/package_v{pkg_version}.zip"
+        pkg_path = Path(settings.STORAGE_LOCAL_PATH) / rel_key
+        pkg_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = pkg_path.with_suffix(".zip.tmp")
+
+        artifacts_meta: List[Dict[str, Any]] = []
+        matrix = self.compliance_service.get_latest_matrix(db, tender_id)
+        audit = (
+            db.query(BidAudit)
+            .filter(BidAudit.proposal_id == proposal.id)
+            .order_by(BidAudit.created_at.desc())
+            .first()
+        )
+        approval = (
+            db.query(HumanApproval)
+            .filter(HumanApproval.proposal_id == proposal.id, HumanApproval.decision == "Approved")
+            .order_by(HumanApproval.created_at.desc())
+            .first()
+        )
+        fin = (
+            db.query(FinancialProposal)
+            .filter(FinancialProposal.tender_id == tender_id)
+            .order_by(FinancialProposal.created_at.desc())
+            .first()
+        )
+        risks = db.query(BidRisk).filter(BidRisk.tender_id == tender_id).all()
+        amendments = db.query(TenderAmendment).filter(TenderAmendment.tender_id == tender_id).all()
+
+        with zipfile.ZipFile(str(tmp_path), "w", zipfile.ZIP_DEFLATED) as zf:
+            def _write_bytes(name: str, art_type: str, raw: bytes, src_id: Optional[str] = None) -> None:
+                zf.writestr(name, raw)
+                artifacts_meta.append(
+                    {
+                        "artifact_name": name,
+                        "artifact_type": art_type,
+                        "size_bytes": len(raw),
+                        "sha256_hash": self._sha256_bytes(raw),
+                        "source_record_id": src_id,
+                    }
+                )
+
+            if proposal.docx_file_path and os.path.exists(proposal.docx_file_path):
+                _write_bytes(
+                    f"01_Technical_Proposal_v{proposal.current_version}.docx",
+                    "proposal_docx",
+                    Path(proposal.docx_file_path).read_bytes(),
+                    proposal.id,
+                )
+
+            if matrix:
+                xlsx_tmp = pkg_path.parent / f"_compliance_{tender_id}.xlsx"
+                self.generate_compliance_xlsx(matrix, xlsx_tmp)
+                _write_bytes("02_Compliance_Matrix.xlsx", "compliance_xlsx", xlsx_tmp.read_bytes(), matrix.id)
+                if xlsx_tmp.exists():
+                    xlsx_tmp.unlink()
+
+            if audit:
+                _write_bytes(
+                    "03_Independent_Bid_Audit_Report.json",
+                    "audit_report",
+                    json.dumps(
+                        {"verdict": audit.verdict, "readiness_score": audit.readiness_score, "findings": audit.findings},
+                        sort_keys=True,
+                        indent=2,
+                    ).encode("utf-8"),
+                    audit.id,
+                )
+
+            if approval:
+                _write_bytes(
+                    "04_Human_Sign_Off_Certificate.json",
+                    "approval_certificate",
+                    json.dumps(
+                        {
+                            "decision": approval.decision,
+                            "user_id": approval.user_id,
+                            "user_name": approval.user_name,
+                            "signature_hash": approval.signature_hash,
+                            "timestamp": approval.created_at.isoformat(),
+                        },
+                        sort_keys=True,
+                        indent=2,
+                    ).encode("utf-8"),
+                    approval.id,
+                )
+
+            if fin:
+                _write_bytes(
+                    "05_Financial_BOQ_Summary.json",
+                    "financial_boq",
+                    json.dumps(
+                        {"currency": fin.currency, "subtotal": fin.subtotal, "total_price": fin.total_price},
+                        sort_keys=True,
+                        indent=2,
+                    ).encode("utf-8"),
+                    fin.id,
+                )
+
+            _write_bytes(
+                "06_Risk_And_Amendment_Register.json",
+                "risk_amendment_register",
+                json.dumps(
+                    {
+                        "risks": [{"id": r.id, "title": r.title, "level": r.risk_level, "status": r.status} for r in risks],
+                        "amendments": [{"id": a.id, "number": a.amendment_number, "materiality": a.materiality} for a in amendments],
+                    },
+                    sort_keys=True,
+                    indent=2,
+                ).encode("utf-8"),
+                tender.id,
+            )
+
+            _write_bytes(
+                "07_Bid_Readiness_Report.json",
+                "readiness_report",
+                json.dumps(
+                    {
+                        "assessment_id": readiness.id,
+                        "overall_status": readiness.overall_status,
+                        "passed_checks": readiness.passed_checks,
+                        "warnings": readiness.warnings,
+                    },
+                    sort_keys=True,
+                    indent=2,
+                ).encode("utf-8"),
+                readiness.id,
+            )
+
+            manifest_payload = {
+                "tender_id": tender.id,
+                "organization_id": ws.organization_id,
+                "workspace_id": ws.id,
+                "proposal_id": proposal.id,
+                "proposal_version": proposal.current_version,
+                "readiness_assessment_id": readiness.id,
+                "package_version": pkg_version,
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "artifacts": artifacts_meta,
+            }
+            manifest_bytes = json.dumps(manifest_payload, sort_keys=True, indent=2).encode("utf-8")
+            manifest_sha256 = self._sha256_bytes(manifest_bytes)
+            zf.writestr("manifest.json", manifest_bytes)
+
+        os.replace(tmp_path, pkg_path)
+        archive_sha256 = self._sha256_bytes(pkg_path.read_bytes())
+
+        pkg = BidPackage(
+            tender_id=tender.id,
+            organization_id=ws.organization_id,
+            workspace_id=ws.id,
+            proposal_id=proposal.id,
+            proposal_version=proposal.current_version,
+            readiness_assessment_id=readiness.id,
+            package_version=pkg_version,
+            status="GENERATED",
+            storage_key=rel_key,
+            archive_sha256=archive_sha256,
+            manifest_sha256=manifest_sha256,
+            manifest_json=manifest_payload,
+            generated_by_user_id=user_id,
+        )
+        db.add(pkg)
+        db.flush()
+
+        for art in artifacts_meta:
+            db.add(BidPackageArtifact(package_id=pkg.id, **art))
+
+        db.commit()
+        db.refresh(pkg)
+        return pkg
+
+    def verify_package(self, db: Session, package_id: str) -> Dict[str, Any]:
+        """Verify archive SHA-256, manifest hash, and every artifact hash inside the ZIP."""
+        pkg = db.query(BidPackage).filter(BidPackage.id == package_id).first()
+        if not pkg:
+            raise EntityNotFoundError(f"BidPackage '{package_id}' not found.")
+
+        pkg_path = Path(settings.STORAGE_LOCAL_PATH) / pkg.storage_key
+        if not pkg_path.exists():
+            return {"package_id": pkg.id, "valid": False, "reason": "Package archive file missing on storage."}
+
+        actual_archive_sha = self._sha256_bytes(pkg_path.read_bytes())
+        if actual_archive_sha != pkg.archive_sha256:
+            return {
+                "package_id": pkg.id,
+                "valid": False,
+                "reason": "Archive SHA-256 mismatch (tampering or corruption detected).",
+            }
+
+        with zipfile.ZipFile(str(pkg_path), "r") as zf:
+            if "manifest.json" not in zf.namelist():
+                return {"package_id": pkg.id, "valid": False, "reason": "manifest.json missing from archive."}
+            manifest_bytes = zf.read("manifest.json")
+            if self._sha256_bytes(manifest_bytes) != pkg.manifest_sha256:
+                return {"package_id": pkg.id, "valid": False, "reason": "Manifest SHA-256 mismatch."}
+            manifest = json.loads(manifest_bytes.decode("utf-8"))
+            for art in manifest.get("artifacts", []):
+                name = art["artifact_name"]
+                if name not in zf.namelist():
+                    return {"package_id": pkg.id, "valid": False, "reason": f"Missing artifact '{name}'."}
+                if self._sha256_bytes(zf.read(name)) != art["sha256_hash"]:
+                    return {"package_id": pkg.id, "valid": False, "reason": f"Artifact hash mismatch for '{name}'."}
+
+        return {
+            "package_id": pkg.id,
+            "status": pkg.status,
+            "valid": True,
+            "archive_sha256": pkg.archive_sha256,
+            "manifest_sha256": pkg.manifest_sha256,
+            "note": "Cryptographic verification confirms package contents have not changed since generation; it does not transmit or certify external buyer receipt.",
+        }
+
+    def record_handover(
+        self,
+        db: Session,
+        package_id: str,
+        user_id: str,
+        recipient_name: str,
+        handover_channel: str,
+        notes: Optional[str] = None,
+    ) -> BidHandoverRecord:
+        """Record explicit human handover acknowledgement (never automatic external submission)."""
+        pkg = db.query(BidPackage).filter(BidPackage.id == package_id).first()
+        if not pkg:
+            raise EntityNotFoundError(f"BidPackage '{package_id}' not found.")
+        if pkg.status in ("REVOKED", "SUPERSEDED"):
+            raise SecurityError(f"Cannot hand over package in status '{pkg.status}'.")
+
+        pkg.status = "HANDED_OVER"
+        record = BidHandoverRecord(
+            package_id=pkg.id,
+            tender_id=pkg.tender_id,
+            organization_id=pkg.organization_id,
+            handed_over_by_user_id=user_id,
+            recipient_name=recipient_name,
+            handover_channel=handover_channel,
+            acknowledgement_notes=notes,
+        )
+        db.add(record)
+        db.commit()
+        db.refresh(record)
+        return record
+
+    def revoke_package(self, db: Session, package_id: str, reason: str) -> BidPackage:
+        pkg = db.query(BidPackage).filter(BidPackage.id == package_id).first()
+        if not pkg:
+            raise EntityNotFoundError(f"BidPackage '{package_id}' not found.")
+        pkg.status = "REVOKED"
+        pkg.revoked_reason = reason
+        db.commit()
+        db.refresh(pkg)
+        return pkg

@@ -1044,6 +1044,15 @@ class BidOutcomeRecord(Base):
     primary_loss_reason = Column(String(128), nullable=True)
     debrief_notes = Column(Text, nullable=True)
     win_factors = Column(JSON, default=list, nullable=False)
+    outcome_source = Column(String(64), default="human_entered", nullable=False)
+    source_reference = Column(String(255), nullable=True)
+    verification_status = Column(String(32), default="unverified", nullable=False)  # unverified, verified_official
+    verified_by_user_id = Column(String(36), nullable=True)
+    verified_at = Column(DateTime, nullable=True)
+    entered_by_user_id = Column(String(36), nullable=True)
+    our_amount_decimal = Column(String(32), nullable=True)
+    winning_amount_decimal = Column(String(32), nullable=True)
+    currency = Column(String(10), default="USD", nullable=False)
     recorded_at = Column(DateTime, default=utcnow, nullable=False)
 
     submission = relationship("BidSubmissionRecord", back_populates="outcome")
@@ -1116,6 +1125,141 @@ class HumanTask(Base):
     completed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# Phase 13 Models: Bid Readiness, Tamper-Evident Packages, & Controlled Handover
+# ---------------------------------------------------------------------------
+
+class BidReadinessAssessment(Base):
+    __tablename__ = "bid_readiness_assessments"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tender_id = Column(String(36), ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    workspace_id = Column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    proposal_id = Column(String(36), ForeignKey("proposals.id", ondelete="CASCADE"), nullable=False)
+    proposal_version = Column(Integer, nullable=False)
+    overall_status = Column(String(32), nullable=False)  # READY, READY_WITH_WARNINGS, BLOCKED
+    passed_checks = Column(JSON, default=list, nullable=False)
+    failed_checks = Column(JSON, default=list, nullable=False)
+    warnings = Column(JSON, default=list, nullable=False)
+    blocking_reasons = Column(JSON, default=list, nullable=False)
+    source_references = Column(JSON, default=dict, nullable=False)
+    policy_version = Column(String(32), default="1.0.0", nullable=False)
+    is_superseded = Column(Boolean, default=False, nullable=False)
+    assessed_by_user_id = Column(String(36), nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class BidPackage(Base):
+    __tablename__ = "bid_packages"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    tender_id = Column(String(36), ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    workspace_id = Column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    proposal_id = Column(String(36), ForeignKey("proposals.id", ondelete="CASCADE"), nullable=False)
+    proposal_version = Column(Integer, nullable=False)
+    readiness_assessment_id = Column(
+        String(36), ForeignKey("bid_readiness_assessments.id", ondelete="SET NULL"), nullable=True
+    )
+    package_version = Column(Integer, default=1, nullable=False)
+    status = Column(String(32), default="GENERATED", nullable=False)  # DRAFT, READY, GENERATED, HANDED_OVER, SUPERSEDED, REVOKED
+    storage_key = Column(String(512), nullable=False)
+    archive_sha256 = Column(String(64), nullable=False)
+    manifest_sha256 = Column(String(64), nullable=False)
+    manifest_json = Column(JSON, default=dict, nullable=False)
+    generated_by_user_id = Column(String(36), nullable=True)
+    revoked_reason = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+    artifacts = relationship("BidPackageArtifact", back_populates="package", cascade="all, delete-orphan")
+    handovers = relationship("BidHandoverRecord", back_populates="package", cascade="all, delete-orphan")
+
+
+class BidPackageArtifact(Base):
+    __tablename__ = "bid_package_artifacts"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    package_id = Column(String(36), ForeignKey("bid_packages.id", ondelete="CASCADE"), nullable=False, index=True)
+    artifact_name = Column(String(255), nullable=False)
+    artifact_type = Column(String(64), nullable=False)
+    size_bytes = Column(Integer, nullable=False)
+    sha256_hash = Column(String(64), nullable=False)
+    source_record_id = Column(String(64), nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+    package = relationship("BidPackage", back_populates="artifacts")
+
+
+class BidHandoverRecord(Base):
+    __tablename__ = "bid_handover_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    package_id = Column(String(36), ForeignKey("bid_packages.id", ondelete="CASCADE"), nullable=False, index=True)
+    tender_id = Column(String(36), ForeignKey("tenders.id", ondelete="CASCADE"), nullable=False)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    handed_over_by_user_id = Column(String(36), nullable=False)
+    recipient_name = Column(String(255), nullable=False)
+    handover_channel = Column(String(128), nullable=False)
+    acknowledgement_notes = Column(Text, nullable=True)
+    handed_over_at = Column(DateTime, default=utcnow, nullable=False)
+
+    package = relationship("BidPackage", back_populates="handovers")
+
+
+# ---------------------------------------------------------------------------
+# Phase 14 Models: Outcome Provenance, Revisions, Debriefs, & Learning
+# ---------------------------------------------------------------------------
+
+class BidOutcomeRevision(Base):
+    __tablename__ = "bid_outcome_revisions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    outcome_id = Column(String(36), ForeignKey("bid_outcome_records.id", ondelete="CASCADE"), nullable=False, index=True)
+    revision_number = Column(Integer, nullable=False)
+    previous_values = Column(JSON, default=dict, nullable=False)
+    new_values = Column(JSON, default=dict, nullable=False)
+    change_reason = Column(Text, nullable=False)
+    changed_by_user_id = Column(String(36), nullable=True)
+    changed_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class BidDebrief(Base):
+    __tablename__ = "bid_debriefs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    outcome_id = Column(String(36), ForeignKey("bid_outcome_records.id", ondelete="CASCADE"), nullable=False, unique=True)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    commercial_notes = Column(Text, nullable=True)
+    technical_notes = Column(Text, nullable=True)
+    compliance_notes = Column(Text, nullable=True)
+    organizational_notes = Column(Text, nullable=True)
+    process_notes = Column(Text, nullable=True)
+    structured_scores = Column(JSON, default=dict, nullable=False)
+    missing_dimensions = Column(JSON, default=list, nullable=False)
+    recorded_by_user_id = Column(String(36), nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class BidLearningRecommendation(Base):
+    __tablename__ = "bid_learning_recommendations"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    pattern_category = Column(String(64), nullable=False)
+    recommendation_text = Column(Text, nullable=False)
+    supporting_data = Column(JSON, default=dict, nullable=False)
+    sample_size = Column(Integer, default=0, nullable=False)
+    reliability_notice = Column(Text, nullable=False)
+    status = Column(String(32), default="pending_review", nullable=False)  # pending_review, approved, rejected
+    reviewed_by_user_id = Column(String(36), nullable=True)
+    review_notes = Column(Text, nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
 
 
 

@@ -2,6 +2,7 @@
 from backend.app.api.routes.analytics import router as analytics_router
 from backend.app.api.routes.auth import router as auth_router
 from backend.app.api.routes.bid_decision import router as bid_decision_router
+from backend.app.api.routes.bid_finalization import router as bid_finalization_router
 from backend.app.api.routes.bid_outcomes import router as bid_outcomes_router
 from backend.app.api.routes.compliance import router as compliance_router
 from backend.app.api.routes.deadlines import router as deadlines_router
@@ -50,6 +51,7 @@ __all__ = [
     "monitoring_router",
     "market_router",
     "bid_outcomes_router",
+    "bid_finalization_router",
     "knowledge_router",
     "invitations_router",
     "notifications_router",

@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 
 from backend.app.api.dependencies.tenant import (
     resolve_organization,
+    resolve_outcome,
+    resolve_recommendation,
     resolve_submission,
     resolve_tender,
 )
@@ -72,7 +74,7 @@ def submit_bid(
         )
         return {
             "status": "success",
-            "message": "Bid submitted successfully. Cryptographic receipt generated.",
+            "message": "Human-attested external submission evidence recorded (TenderForge does not transmit bids automatically).",
             "submission": {
                 "id": sub.id,
                 "tender_id": sub.tender_id,
@@ -182,3 +184,173 @@ def get_bid_learning_analytics(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     svc = BidOutcomeService()
     return svc.get_closed_loop_learning(db, org_id)
+
+
+class DebriefRequest(BaseModel):
+    commercial_notes: Optional[str] = None
+    technical_notes: Optional[str] = None
+    compliance_notes: Optional[str] = None
+    organizational_notes: Optional[str] = None
+    process_notes: Optional[str] = None
+    structured_scores: Optional[Dict[str, float]] = None
+
+
+class VerifyOutcomeRequest(BaseModel):
+    source_reference: Optional[str] = None
+
+
+class ReviewRecommendationRequest(BaseModel):
+    decision: str = Field(..., description="approved or rejected")
+    notes: Optional[str] = None
+
+
+@router.get("/submissions/{submission_id}/outcome")
+def get_submission_outcome(
+    submission_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.VIEWER)),
+) -> Dict[str, Any]:
+    sub = resolve_submission(db, principal, submission_id)
+    if not sub.outcome:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No outcome recorded.")
+    o = sub.outcome
+    return {
+        "status": "success",
+        "outcome": {
+            "id": o.id,
+            "outcome": o.outcome,
+            "verification_status": o.verification_status,
+            "outcome_source": o.outcome_source,
+            "source_reference": o.source_reference,
+            "recorded_at": o.recorded_at.isoformat(),
+        },
+    }
+
+
+@router.get("/outcomes/{outcome_id}/history")
+def get_outcome_history(
+    outcome_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.VIEWER)),
+) -> Dict[str, Any]:
+    resolve_outcome(db, principal, outcome_id)
+    revs = BidOutcomeService().get_outcome_history(db, outcome_id)
+    return {
+        "status": "success",
+        "revisions": [
+            {
+                "id": r.id,
+                "revision_number": r.revision_number,
+                "previous_values": r.previous_values,
+                "new_values": r.new_values,
+                "change_reason": r.change_reason,
+                "changed_at": r.changed_at.isoformat(),
+            }
+            for r in revs
+        ],
+    }
+
+
+@router.post("/outcomes/{outcome_id}/verify")
+def verify_outcome(
+    outcome_id: str,
+    payload: VerifyOutcomeRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.REVIEWER)),
+) -> Dict[str, Any]:
+    resolve_outcome(db, principal, outcome_id)
+    rec = BidOutcomeService().verify_outcome(
+        db=db,
+        outcome_id=outcome_id,
+        verified_by_user_id=principal.user_id if isinstance(principal, Principal) else "reviewer",
+        source_reference=payload.source_reference,
+    )
+    return {"status": "success", "id": rec.id, "verification_status": rec.verification_status}
+
+
+@router.post("/outcomes/{outcome_id}/debrief")
+def record_outcome_debrief(
+    outcome_id: str,
+    payload: DebriefRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.AUTHOR)),
+) -> Dict[str, Any]:
+    resolve_outcome(db, principal, outcome_id)
+    debrief = BidOutcomeService().record_debrief(
+        db=db,
+        outcome_id=outcome_id,
+        user_id=principal.user_id if isinstance(principal, Principal) else None,
+        commercial_notes=payload.commercial_notes,
+        technical_notes=payload.technical_notes,
+        compliance_notes=payload.compliance_notes,
+        organizational_notes=payload.organizational_notes,
+        process_notes=payload.process_notes,
+        structured_scores=payload.structured_scores,
+    )
+    return {
+        "status": "success",
+        "debrief_id": debrief.id,
+        "missing_dimensions": debrief.missing_dimensions,
+    }
+
+
+@router.get("/analytics/learning-recommendations")
+def list_learning_recommendations(
+    organization_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.VIEWER)),
+) -> Dict[str, Any]:
+    from backend.app.infrastructure.database.models import BidLearningRecommendation
+
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
+    recs = (
+        db.query(BidLearningRecommendation)
+        .filter(BidLearningRecommendation.organization_id == org_id)
+        .order_by(BidLearningRecommendation.created_at.desc())
+        .all()
+    )
+    return {
+        "status": "success",
+        "recommendations": [
+            {
+                "id": r.id,
+                "pattern_category": r.pattern_category,
+                "recommendation_text": r.recommendation_text,
+                "sample_size": r.sample_size,
+                "reliability_notice": r.reliability_notice,
+                "status": r.status,
+            }
+            for r in recs
+        ],
+    }
+
+
+@router.post("/learning-recommendations/{recommendation_id}/review")
+def review_learning_recommendation(
+    recommendation_id: str,
+    payload: ReviewRecommendationRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.APPROVER)),
+) -> Dict[str, Any]:
+    resolve_recommendation(db, principal, recommendation_id)
+    try:
+        rec = BidOutcomeService().review_learning_recommendation(
+            db=db,
+            recommendation_id=recommendation_id,
+            user_id=principal.user_id if isinstance(principal, Principal) else "approver",
+            decision=payload.decision,
+            notes=payload.notes,
+        )
+        return {"status": "success", "id": rec.id, "recommendation_status": rec.status}
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
