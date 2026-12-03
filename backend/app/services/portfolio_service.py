@@ -11,14 +11,13 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
     BidEvaluation,
     Tender,
-    TenderDeadline,
     WorkflowState,
-    Workspace,
     utcnow,
 )
 

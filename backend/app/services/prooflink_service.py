@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import EntityNotFoundError
@@ -15,7 +16,6 @@ from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
     CompanyEvidence,
     EvidenceRequirementLink,
-    Organization,
     OrganizationProfile,
     Tender,
     TenderRequirement,
@@ -59,11 +59,11 @@ class ProofLinkService:
             # Check financial audits in evidence
             financial_ev = [e for e in evidence_list if e.evidence_type == "financial_audit"]
             extracted_num = self._extract_amount(req_text)
-            
+
             if financial_ev:
                 best_ev = financial_ev[0]
                 ev_amount = best_ev.extracted_data.get("average_turnover") or best_ev.extracted_data.get("annual_turnover")
-                
+
                 if extracted_num and ev_amount:
                     if float(ev_amount) >= float(extracted_num):
                         status = ProofLinkStatus.VERIFIED
@@ -90,7 +90,7 @@ class ProofLinkService:
         if iso_match:
             iso_code = f"iso {iso_match.group(1)}"
             cert_ev = [
-                e for e in evidence_list 
+                e for e in evidence_list
                 if e.evidence_type == "certification" and (iso_code in e.title.lower() or (e.tags and any(iso_code in str(t).lower() for t in e.tags)))
             ]
             if cert_ev:
@@ -117,7 +117,7 @@ class ProofLinkService:
         if "experience" in req_text or "track record" in req_text or "prior project" in req_text:
             years_req = self._extract_years(req_text)
             project_ev = [e for e in evidence_list if e.evidence_type in ("past_project", "statutory_registration")]
-            
+
             # Check company incorporation/experience years from profile
             if profile and profile.incorporation_date and years_req:
                 inc_date = profile.incorporation_date if profile.incorporation_date.tzinfo else profile.incorporation_date.replace(tzinfo=timezone.utc)
@@ -171,9 +171,9 @@ class ProofLinkService:
                 overlap = tokens.intersection(ev_tokens)
                 if len(overlap) >= 3:
                     candidates.append((ev, len(overlap)))
-            
+
             candidates.sort(key=lambda x: x[1], reverse=True)
-            for ev, score in candidates[:1]:
+            for ev, _score in candidates[:1]:
                 matched_links.append(
                     EvidenceRequirementLink(
                         requirement_id=requirement.id,

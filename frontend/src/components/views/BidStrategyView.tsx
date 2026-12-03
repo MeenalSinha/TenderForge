@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   ArrowRight,
-  ShieldCheck,
   UserCheck
 } from 'lucide-react';
 import { Tender } from '../../types';

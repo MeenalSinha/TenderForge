@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import {
   Compass,
@@ -5,12 +6,8 @@ import {
   Filter,
   Building,
   Calendar,
-  Sparkles,
-  ArrowRight,
-  ExternalLink,
-  ChevronRight
+  ArrowRight
 } from 'lucide-react';
-import { Tender } from '../../types';
 
 interface OpportunitiesViewProps {
   opportunities: any[];

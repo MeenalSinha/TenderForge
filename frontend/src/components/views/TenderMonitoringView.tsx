@@ -1,12 +1,6 @@
 import React from 'react';
 import {
   Activity,
-  Bell,
-  Clock,
-  Shield,
-  CheckCircle2,
-  AlertTriangle,
-  Camera,
   ArrowRight
 } from 'lucide-react';
 import { Tender } from '../../types';
@@ -17,7 +11,7 @@ interface TenderMonitoringViewProps {
 }
 
 export const TenderMonitoringView: React.FC<TenderMonitoringViewProps> = ({
-  activeTender,
+  activeTender: _activeTender,
   onNavigateTab,
 }) => {
   const subscriptions = [

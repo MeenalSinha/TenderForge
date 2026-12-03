@@ -2,10 +2,6 @@ import React from 'react';
 import {
   Bell,
   Calendar,
-  Clock,
-  AlertTriangle,
-  CheckCircle2,
-  Building,
   ArrowRight
 } from 'lucide-react';
 import { Tender } from '../../types';

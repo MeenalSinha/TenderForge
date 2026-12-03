@@ -8,23 +8,21 @@ and Excel/Word commercial proposal export.
 
 from __future__ import annotations
 
-import io
 import logging
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
-from sqlalchemy.orm import Session
+from typing import Any, Dict, List, Optional
 
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.infrastructure.database.models import (
     FinancialLineItem,
     FinancialProposal,
     FinancialScenario,
-    Proposal,
     Tender,
     utcnow,
 )
@@ -363,9 +361,9 @@ class FinancialService:
             ws_boq.cell(row=current_row, column=3, value=item.category).alignment = Alignment(horizontal="center")
             ws_boq.cell(row=current_row, column=4, value=item.unit).alignment = Alignment(horizontal="center")
             ws_boq.cell(row=current_row, column=5, value=float(item.quantity)).number_format = "#,##0.00"
-            ws_boq.cell(row=current_row, column=6, value=float(item.unit_rate)).number_format = f"#,##0.00"
+            ws_boq.cell(row=current_row, column=6, value=float(item.unit_rate)).number_format = "#,##0.00"
             ws_boq.cell(row=current_row, column=7, value=f"{item.tax_percent}%").alignment = Alignment(horizontal="center")
-            ws_boq.cell(row=current_row, column=8, value=float(item.line_total)).number_format = f"#,##0.00"
+            ws_boq.cell(row=current_row, column=8, value=float(item.line_total)).number_format = "#,##0.00"
 
             for c in range(1, 9):
                 ws_boq.cell(row=current_row, column=c).border = thin_border
@@ -385,7 +383,7 @@ class FinancialService:
         for label, val in summary_rows:
             ws_boq.cell(row=current_row, column=7, value=label).font = bold_font
             tot_cell = ws_boq.cell(row=current_row, column=8, value=val)
-            tot_cell.number_format = f"#,##0.00"
+            tot_cell.number_format = "#,##0.00"
             tot_cell.font = bold_font
             if "TOTAL" in label:
                 tot_cell.fill = total_fill

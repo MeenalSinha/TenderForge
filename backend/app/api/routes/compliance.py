@@ -4,8 +4,8 @@ Compliance Assessment API endpoints for TenderForge.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, status as http_status
+from fastapi import APIRouter, Depends
+from fastapi import status as http_status
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.session import get_db

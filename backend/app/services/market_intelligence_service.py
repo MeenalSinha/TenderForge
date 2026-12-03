@@ -8,14 +8,14 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+
+from sqlalchemy import desc
 from sqlalchemy.orm import Session
-from sqlalchemy import desc, func
-from backend.app.core.config import settings
+
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
     AwardRecord,
     CompetitorRecord,
-    generate_uuid,
 )
 
 logger = get_logger(__name__)

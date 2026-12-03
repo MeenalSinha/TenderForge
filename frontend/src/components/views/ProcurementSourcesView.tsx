@@ -1,12 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import {
   Share2,
   RefreshCw,
   CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  Plus,
-  Clock
+  Plus
 } from 'lucide-react';
 
 interface ProcurementSourcesViewProps {

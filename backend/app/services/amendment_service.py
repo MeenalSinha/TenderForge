@@ -5,21 +5,18 @@ Analyzes tender corrigenda, classifies materiality, and propagates downstream im
 
 from __future__ import annotations
 
-import difflib
-import json
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
-from backend.app.core.config import settings
+
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
     ComplianceMatrix,
     HumanApproval,
-    ProposalSection,
     Tender,
     TenderAmendment,
     TenderRequirement,
-    generate_uuid,
 )
 
 logger = get_logger(__name__)

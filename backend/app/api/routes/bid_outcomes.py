@@ -4,13 +4,13 @@ Manages the 14-stage bid lifecycle, cryptographic submission receipts, and stati
 """
 
 from typing import Any, Dict, List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.rbac import Role, require_role, get_current_user_claims
-from backend.app.infrastructure.database.models import BidSubmissionRecord
+from backend.app.core.rbac import Role, get_current_user_claims, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.bid_outcome_service import BidOutcomeService
 
@@ -72,7 +72,7 @@ def submit_bid(
             },
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.get("/submissions")
@@ -145,7 +145,7 @@ def record_outcome(
             },
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.get("/analytics/bid-learning")

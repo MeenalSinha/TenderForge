@@ -4,8 +4,8 @@ Authentication and User Account REST API Routes.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from typing import Optional
+
 from fastapi import APIRouter, Depends, Header, Request, status
 from sqlalchemy.orm import Session
 

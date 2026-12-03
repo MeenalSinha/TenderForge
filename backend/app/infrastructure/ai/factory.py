@@ -5,6 +5,7 @@ AI Provider Factory & Fallback Management.
 from __future__ import annotations
 
 from typing import Any, Dict, Tuple
+
 from backend.app.core.config import settings
 from backend.app.core.exceptions import AIConfigurationRequiredError
 from backend.app.domain.intelligence.models import StructuredTenderIntelligence

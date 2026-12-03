@@ -5,13 +5,13 @@ Provides verified public contract award ingestion, macro-procurement analytics, 
 
 from datetime import datetime
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.rbac import Role, require_role, get_current_user_claims
-from backend.app.infrastructure.database.models import AwardRecord, CompetitorRecord
+from backend.app.core.rbac import Role, get_current_user_claims, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.market_intelligence_service import MarketIntelligenceService
 

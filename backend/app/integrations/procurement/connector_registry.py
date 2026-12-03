@@ -11,10 +11,11 @@ Design note — no silent fallback:
 from __future__ import annotations
 
 from typing import Any, Dict, Optional, Type
+
 from backend.app.integrations.procurement.base_connector import BaseProcurementConnector
 from backend.app.integrations.procurement.manual_connector import ManualImportConnector
-from backend.app.integrations.procurement.open_tender_connector import OpenTenderApiConnector
 from backend.app.integrations.procurement.mock_sandbox_connector import MockSandboxConnector
+from backend.app.integrations.procurement.open_tender_connector import OpenTenderApiConnector
 
 
 class ConnectorRegistry:

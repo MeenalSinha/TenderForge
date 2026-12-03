@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import json
 from typing import Any, Dict, Tuple
+
 import httpx
+
 from backend.app.core.config import settings
 from backend.app.core.exceptions import AIExecutionError
 from backend.app.domain.intelligence.models import StructuredTenderIntelligence
@@ -62,7 +64,7 @@ class OpenAICompatibleProvider(BaseAIProvider):
         }
 
         last_error: Exception | None = None
-        for attempt in range(self.max_retries + 1):
+        for _attempt in range(self.max_retries + 1):
             try:
                 async with httpx.AsyncClient(timeout=self.timeout) as client:
                     resp = await client.post(url, headers=headers, json=payload)

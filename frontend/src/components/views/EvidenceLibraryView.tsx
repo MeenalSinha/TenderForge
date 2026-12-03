@@ -1,12 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import {
   Library,
   Search,
   Plus,
   FileText,
-  ShieldCheck,
   CheckCircle2,
-  Clock,
   Lock,
   Filter
 } from 'lucide-react';

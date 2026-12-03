@@ -1,12 +1,7 @@
 import React from 'react';
 import {
   BarChart3,
-  TrendingUp,
-  Download,
-  Calendar,
-  Layers,
-  CheckCircle2,
-  Clock
+  Download
 } from 'lucide-react';
 
 export const AnalyticsView: React.FC = () => {

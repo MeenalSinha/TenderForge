@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Standardized API client for TenderForge frontend communicating with FastAPI backend.
  */

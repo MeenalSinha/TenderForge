@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from './api/client';
 import { User, Tender, Requirement, ComplianceItem, Organization } from './types';
@@ -40,11 +41,8 @@ import { SettingsView } from './components/views/SettingsView';
 import {
   Lock,
   Mail,
-  UserCheck,
   AlertCircle,
-  CheckCircle2,
-  Building,
-  Shield
+  CheckCircle2
 } from 'lucide-react';
 
 export default function App() {
@@ -115,6 +113,7 @@ export default function App() {
       loadTenders();
       loadProcurementData();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   useEffect(() => {
@@ -220,7 +219,9 @@ export default function App() {
   async function handleLogout() {
     try {
       await apiRequest('/auth/logout', { method: 'POST' });
-    } catch {}
+    } catch {
+      // Logout endpoint unreachable; clear local session regardless.
+    }
     localStorage.removeItem('tf_token');
     setToken('');
     setUser(null);

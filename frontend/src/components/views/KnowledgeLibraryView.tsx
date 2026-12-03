@@ -1,13 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import {
   BookOpen,
   Search,
   Plus,
-  FileText,
-  Tag,
   Copy,
-  CheckCircle2,
-  Filter
+  CheckCircle2
 } from 'lucide-react';
 
 interface KnowledgeLibraryViewProps {

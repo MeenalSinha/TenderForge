@@ -1,12 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import {
   TrendingUp,
-  Award,
-  DollarSign,
-  Building,
-  Calendar,
-  Filter,
-  BarChart3,
   Search
 } from 'lucide-react';
 
@@ -15,7 +10,7 @@ interface MarketIntelligenceViewProps {
 }
 
 export const MarketIntelligenceView: React.FC<MarketIntelligenceViewProps> = ({
-  marketTrends,
+  marketTrends: _marketTrends,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
 

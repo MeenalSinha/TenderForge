@@ -6,13 +6,13 @@ Manages the finite state machine coordinating specialized AI agents and human ga
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import EntityNotFoundError, WorkflowError
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
-    Tender,
     WorkflowState,
 )
 from backend.app.services.approval_service import ApprovalService

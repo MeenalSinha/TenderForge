@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 from typing import List
+
 from backend.app.core.config import settings
 from backend.app.core.exceptions import ParserException
 from backend.app.infrastructure.parsers.base import BaseParser, ParsedBlock, ParsedDocument
@@ -93,7 +94,7 @@ class PDFParser(BaseParser):
                         full_text_parts.append(clean_text)
                         current_offset += len(clean_text) + 2
             except Exception as fallback_err:
-                raise ParserException(f"Failed to parse PDF document with both engines: {str(fallback_err)}")
+                raise ParserException(f"Failed to parse PDF document with both engines: {str(fallback_err)}") from fallback_err
 
         # Determine if OCR is required
         threshold = settings.min_page_char_threshold * max(1, total_pages)

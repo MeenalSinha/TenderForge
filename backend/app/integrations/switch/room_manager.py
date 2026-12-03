@@ -6,8 +6,8 @@ Maps tenders to isolated collaborative rooms across Mattermost, Slack, Teams, or
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import EntityNotFoundError
@@ -16,7 +16,6 @@ from backend.app.domain.agents.registry import agent_registry
 from backend.app.infrastructure.database.models import (
     SwitchRoom,
     Tender,
-    WorkflowState,
 )
 
 logger = get_logger("switch_room_manager")
@@ -72,7 +71,7 @@ class SwitchRoomManager:
                 "role": agent.role,
                 "is_agent": True,
             })
-        
+
         # Add default human participants
         participants.extend([
             {"id": "user_lead", "name": "Bid Director", "handle": "@BidDirector", "role": "Authorized Signatory", "is_agent": False},

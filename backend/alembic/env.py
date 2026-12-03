@@ -1,15 +1,15 @@
 import os
 import sys
 from logging.config import fileConfig
-from sqlalchemy import engine_from_config, pool
+
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 
 # Ensure workspace root is in sys.path
 sys.path.insert(0, os.path.abspath("."))
 
 from backend.app.core.config import settings
 from backend.app.infrastructure.database.session import Base
-import backend.app.infrastructure.database.models  # load all models
 
 config = context.config
 

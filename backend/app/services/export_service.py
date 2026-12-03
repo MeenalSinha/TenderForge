@@ -5,13 +5,13 @@ Generates submission-ready bundles containing DOCX proposals, XLSX compliance ma
 
 from __future__ import annotations
 
-import io
 import json
 import os
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-import zipfile
+from typing import Optional
+
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from sqlalchemy.orm import Session
@@ -24,7 +24,6 @@ from backend.app.infrastructure.database.models import (
     ComplianceMatrix,
     HumanApproval,
     Proposal,
-    ProposalSection,
     Tender,
 )
 from backend.app.services.approval_service import ApprovalService
@@ -100,7 +99,7 @@ class ExportService:
             ]
             ws.append(row)
             current_row = ws.max_row
-            
+
             # Apply styling
             for col_idx in range(1, len(headers) + 1):
                 c = ws.cell(row=current_row, column=col_idx)

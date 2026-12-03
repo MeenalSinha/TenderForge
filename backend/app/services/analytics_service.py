@@ -11,7 +11,8 @@ Calculates operational intelligence metrics across:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
@@ -19,11 +20,9 @@ from backend.app.infrastructure.database.models import (
     BidEvaluation,
     ClaimLineage,
     ComplianceMatrix,
-    HumanApproval,
     Proposal,
     Tender,
     TenderRequirement,
-    Workspace,
 )
 
 logger = logging.getLogger(__name__)
@@ -68,7 +67,7 @@ class AnalyticsService:
         avg_readiness = round(sum(a.readiness_score for a in audits) / len(audits), 1) if audits else 0.0
 
         lineages = session.query(ClaimLineage).filter(ClaimLineage.tender_id.in_(tender_ids)).all() if tender_ids else []
-        verified_lineages = sum(1 for l in lineages if l.review_status == "verified")
+        verified_lineages = sum(1 for lineage in lineages if lineage.review_status == "verified")
         lineage_verification_rate = round((verified_lineages / len(lineages) * 100.0) if lineages else 100.0, 1)
 
         # 3. Bid Decision & Human Collaboration Analytics

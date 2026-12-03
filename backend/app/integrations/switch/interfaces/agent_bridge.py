@@ -6,7 +6,8 @@ Defines boundary methods invoked by future Switch room connectors.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
+
 from backend.app.integrations.switch.contracts.schemas import (
     SwitchAgentCommand,
     SwitchRoomNotification,

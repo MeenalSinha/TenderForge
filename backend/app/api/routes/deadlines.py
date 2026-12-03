@@ -4,8 +4,9 @@ Tender Deadlines & Notification Intelligence API Routes for TenderForge.
 
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.app.core.rbac import Role, require_role
@@ -76,7 +77,7 @@ def create_deadline(
             "status": dl.status,
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/deadlines/check-reminders")

@@ -8,8 +8,9 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from typing import List, Optional
+
 from backend.app.core.config import settings
-from backend.app.infrastructure.parsers.base import ParsedBlock, ParsedDocument
+from backend.app.infrastructure.parsers.base import ParsedDocument
 
 
 @dataclass

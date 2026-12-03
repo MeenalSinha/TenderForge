@@ -1,17 +1,17 @@
 """Database infrastructure package."""
-from backend.app.infrastructure.database.session import Base, SessionLocal, engine, get_db
 from backend.app.infrastructure.database.models import (
-    Organization,
-    Workspace,
     Document,
     DocumentVersion,
-    ProcessingJob,
     ExtractedContent,
+    ExtractionResult,
+    Organization,
+    ProcessingJob,
     Tender,
     TenderDocument,
     TenderRequirement,
-    ExtractionResult,
+    Workspace,
 )
+from backend.app.infrastructure.database.session import Base, SessionLocal, engine, get_db
 
 __all__ = [
     "Base",

@@ -12,22 +12,17 @@ Capabilities:
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
     ClaimLineage,
     CompanyEvidence,
     EvidenceContradiction,
-    EvidenceRequirementLink,
-    Organization,
     OrganizationProfile,
-    Proposal,
-    Tender,
-    TenderRequirement,
     utcnow,
 )
 

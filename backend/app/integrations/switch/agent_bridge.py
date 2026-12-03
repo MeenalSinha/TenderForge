@@ -6,20 +6,16 @@ Handles bi-directional communication, Agent Protocol frames, command routing, an
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
 from backend.app.domain.agents.registry import agent_registry
 from backend.app.infrastructure.database.session import SessionLocal
 from backend.app.integrations.switch.contracts.schemas import (
     SwitchAgentCommand,
-    SwitchRequirementCitation,
-    SwitchRoomContext,
     SwitchRoomNotification,
-    SwitchRoomParticipant,
 )
 from backend.app.integrations.switch.interfaces.agent_bridge import BaseSwitchAgentBridge
 from backend.app.integrations.switch.room_manager import SwitchRoomManager
@@ -60,7 +56,7 @@ class SwitchAgentBridge(BaseSwitchAgentBridge):
     async def dispatch_room_command(self, command: SwitchAgentCommand) -> Dict[str, Any]:
         """Process an incoming command or tool call from a Switch room participant."""
         logger.info(f"Received Switch command '{command.command_name}' from agent '{command.agent_role}'")
-        
+
         with SessionLocal() as db:
             try:
                 result = tool_dispatcher.execute(

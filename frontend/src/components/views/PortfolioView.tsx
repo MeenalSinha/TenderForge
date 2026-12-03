@@ -2,13 +2,9 @@ import React, { useState } from 'react';
 import {
   Briefcase,
   Search,
-  Plus,
   Calendar,
-  ExternalLink,
   ChevronRight,
   Filter,
-  CheckCircle2,
-  Clock,
   Building
 } from 'lucide-react';
 import { Tender } from '../../types';

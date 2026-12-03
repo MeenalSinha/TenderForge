@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
-from sqlalchemy.orm import Session
+from typing import Any, Dict, List, Optional
+
 from sqlalchemy import desc
+from sqlalchemy.orm import Session
+
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
@@ -197,8 +199,8 @@ class BidOutcomeService:
 
         # Loss reason frequencies
         loss_reasons_map: Dict[str, int] = {}
-        for l in lost_records:
-            reason = l.primary_loss_reason or "unspecified_loss_reason"
+        for lost_record in lost_records:
+            reason = lost_record.primary_loss_reason or "unspecified_loss_reason"
             loss_reasons_map[reason] = loss_reasons_map.get(reason, 0) + 1
 
         top_loss_reasons = sorted(

@@ -4,16 +4,15 @@ Service for managing Organization Profiles and the Company Evidence Repository.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Dict, List, Optional
-from sqlalchemy import or_, select
+
 from sqlalchemy.orm import Session
 
-from backend.app.core.errors import EntityNotFoundError, InvalidFileError
+from backend.app.core.errors import EntityNotFoundError
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
     CompanyEvidence,
-    Document,
     Organization,
     OrganizationProfile,
 )

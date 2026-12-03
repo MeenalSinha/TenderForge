@@ -1,11 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
 import {
   Award,
-  Users,
-  TrendingUp,
   AlertTriangle,
-  CheckCircle2,
-  Building
+  CheckCircle2
 } from 'lucide-react';
 
 interface CompetitorBenchmarksViewProps {

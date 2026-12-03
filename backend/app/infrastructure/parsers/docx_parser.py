@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 from typing import List
+
 from backend.app.core.exceptions import ParserException
 from backend.app.infrastructure.parsers.base import BaseParser, ParsedBlock, ParsedDocument
 
@@ -25,7 +26,7 @@ class DocxParser(BaseParser):
 
             doc = docx.Document(io.BytesIO(content_bytes))
         except Exception as e:
-            raise ParserException(f"Invalid or corrupted DOCX archive: {str(e)}")
+            raise ParserException(f"Invalid or corrupted DOCX archive: {str(e)}") from e
 
         blocks: List[ParsedBlock] = []
         full_text_parts: List[str] = []

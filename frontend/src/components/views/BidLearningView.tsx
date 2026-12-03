@@ -1,16 +1,13 @@
 import React from 'react';
 import {
   GraduationCap,
-  Trophy,
-  TrendingUp,
   AlertTriangle,
   CheckCircle2,
-  Sparkles,
-  Bot
+  Sparkles
 } from 'lucide-react';
 
 interface BidLearningViewProps {
-  bidLearning?: any;
+  bidLearning?: any; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
 export const BidLearningView: React.FC<BidLearningViewProps> = ({

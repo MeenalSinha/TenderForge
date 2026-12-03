@@ -5,9 +5,11 @@ Document Management REST Endpoints.
 from __future__ import annotations
 
 from typing import Optional
+
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi import status as http_status
 from sqlalchemy.orm import Session
+
 from backend.app.api.dependencies import get_db, get_doc_service
 from backend.app.api.schemas.common import ResponseEnvelope
 from backend.app.api.schemas.document import (

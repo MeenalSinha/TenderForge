@@ -1,11 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   AlertTriangle,
-  ShieldAlert,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  Filter
+  ArrowRight
 } from 'lucide-react';
 import { Tender } from '../../types';
 
@@ -15,11 +11,9 @@ interface RisksViewProps {
 }
 
 export const RisksView: React.FC<RisksViewProps> = ({
-  activeTender,
+  activeTender: _activeTender,
   onNavigateTab,
 }) => {
-  const [levelFilter, setLevelFilter] = useState('ALL');
-
   const risks = [
     {
       id: 'r-1',

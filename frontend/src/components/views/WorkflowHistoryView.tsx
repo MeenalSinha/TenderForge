@@ -1,13 +1,9 @@
 import React from 'react';
 import {
   History,
-  CheckCircle2,
   Lock,
   UserCheck,
-  Bot,
-  Calendar,
-  Layers,
-  ArrowRight
+  Bot
 } from 'lucide-react';
 import { Tender } from '../../types';
 
@@ -116,7 +112,7 @@ export const WorkflowHistoryView: React.FC<WorkflowHistoryViewProps> = ({
 
       {/* Timeline Stream */}
       <div className="relative pl-6 space-y-6 before:content-[''] before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-navy-700">
-        {events.map((ev, idx) => (
+        {events.map((ev, _idx) => (
           <div key={ev.id} className="relative flex items-start gap-4 text-xs">
             {/* Circle Node */}
             <div

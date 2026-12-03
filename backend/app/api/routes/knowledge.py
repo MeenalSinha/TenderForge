@@ -4,13 +4,13 @@ Manages reusable proposal narratives, boilerplate, CVs, and methodology assets.
 """
 
 from typing import Any, Dict, List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.rbac import Role, require_role, get_current_user_claims
-from backend.app.infrastructure.database.models import KnowledgeAsset
+from backend.app.core.rbac import Role, get_current_user_claims, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.knowledge_library_service import KnowledgeLibraryService
 
@@ -187,7 +187,7 @@ def update_asset(
             },
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.post("/assets/{asset_id}/approve")
@@ -209,7 +209,7 @@ def approve_asset(
             "approved_at": approved.approved_at.isoformat(),
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.post("/assets/{asset_id}/reuse")
@@ -231,4 +231,4 @@ def reuse_asset(
             "result": result,
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

@@ -5,8 +5,9 @@ Document Processing Service: Coordinates parsing, normalization, and segmentatio
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Optional
+
 from sqlalchemy.orm import Session
+
 from backend.app.core.exceptions import ParserException
 from backend.app.core.logging import get_logger
 from backend.app.domain.documents.segmentation import IntelligentSegmenter
@@ -100,5 +101,5 @@ class DocumentProcessingService:
             job.completed_at = datetime.now(timezone.utc)
 
             db.commit()
-            raise ParserException(f"Document processing failed: {err_msg}")
+            raise ParserException(f"Document processing failed: {err_msg}") from e
 

@@ -6,12 +6,13 @@ multi-factor deduplication, and workspace promotion.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+
+from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_, desc
+
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
@@ -20,10 +21,8 @@ from backend.app.infrastructure.database.models import (
     SourceOpportunity,
     Tender,
     Workspace,
-    generate_uuid,
 )
 from backend.app.integrations.procurement.connector_registry import ConnectorRegistry
-from backend.app.integrations.procurement.base_connector import DiscoveredOpportunity
 
 logger = get_logger(__name__)
 

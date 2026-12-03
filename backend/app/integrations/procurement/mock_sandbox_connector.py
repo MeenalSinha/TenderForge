@@ -6,7 +6,8 @@ Generates rich, realistic, deterministic public procurement opportunities for sa
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
+
 from backend.app.integrations.procurement.base_connector import (
     BaseProcurementConnector,
     ConnectorSyncResult,

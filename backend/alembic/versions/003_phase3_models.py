@@ -6,8 +6,9 @@ Create Date: 2026-11-05 14:00:00.000000
 
 """
 from typing import Sequence, Union
-from alembic import op
+
 import sqlalchemy as sa
+from alembic import op
 
 revision: str = '003_phase3_models'
 down_revision: Union[str, None] = '002_phase2_models'

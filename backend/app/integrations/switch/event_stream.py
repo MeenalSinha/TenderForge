@@ -10,7 +10,6 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from backend.app.core.logging import get_logger
-from backend.app.domain.agents.models import AgentMessage
 from backend.app.integrations.switch.agent_bridge import switch_bridge
 from backend.app.integrations.switch.contracts.schemas import (
     SwitchRequirementCitation,

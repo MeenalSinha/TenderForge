@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import asyncio
 from typing import Optional
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
+
 from backend.app.api.dependencies import (
     get_db,
     get_intelligence_service,

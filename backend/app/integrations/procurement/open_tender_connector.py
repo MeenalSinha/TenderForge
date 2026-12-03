@@ -5,10 +5,11 @@ Ingests normalized public procurement releases and contract notices from OCDS-co
 
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
 import httpx
+
 from backend.app.integrations.procurement.base_connector import (
     BaseProcurementConnector,
     ConnectorSyncResult,

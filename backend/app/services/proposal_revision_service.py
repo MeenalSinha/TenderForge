@@ -17,10 +17,10 @@ import difflib
 import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
+
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
-    ClaimLineage,
     Proposal,
     ProposalQualityCheck,
     ProposalRevision,
@@ -78,7 +78,6 @@ class ProposalRevisionService:
         if not section:
             raise ValueError(f"Section '{section_number}' not found in proposal '{proposal_id}'.")
 
-        old_content = section.content
         section.content = new_content
         section.updated_at = utcnow()
 

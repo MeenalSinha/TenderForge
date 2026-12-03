@@ -6,6 +6,7 @@ Evaluates regulatory, technical, and commercial requirements against evidence to
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import EntityNotFoundError
@@ -55,7 +56,6 @@ class ComplianceService:
 
         evaluated_items: List[Dict[str, Any]] = []
         has_critical_failure = False
-        has_high_risk = False
         has_clarification = False
 
         for req in requirements:
@@ -77,9 +77,9 @@ class ComplianceService:
                 action_required = "Upload supporting evidence or obtain waiver before proposal finalization."
             else:
                 # Inspect highest status link
-                verified_links = [l for l in links if l.match_status in (ProofLinkStatus.VERIFIED, ProofLinkStatus.HUMAN_CONFIRMED)]
-                contradicted_links = [l for l in links if l.match_status == ProofLinkStatus.CONTRADICTED]
-                pending_links = [l for l in links if l.match_status == ProofLinkStatus.PENDING]
+                verified_links = [ev_link for ev_link in links if ev_link.match_status in (ProofLinkStatus.VERIFIED, ProofLinkStatus.HUMAN_CONFIRMED)]
+                contradicted_links = [ev_link for ev_link in links if ev_link.match_status == ProofLinkStatus.CONTRADICTED]
+                pending_links = [ev_link for ev_link in links if ev_link.match_status == ProofLinkStatus.PENDING]
 
                 if contradicted_links:
                     item_status = ComplianceStatus.NON_COMPLIANT

@@ -4,8 +4,10 @@ ProofLink Evidence Traceability API endpoints for TenderForge.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, Query, status as http_status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query
+from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -39,14 +41,14 @@ def match_tender_evidence(
         "matched_count": len(links),
         "data": [
             {
-                "id": l.id,
-                "requirement_id": l.requirement_id,
-                "evidence_id": l.evidence_id,
-                "match_status": l.match_status,
-                "confidence_score": l.confidence_score,
-                "notes": l.notes,
+                "id": link.id,
+                "requirement_id": link.requirement_id,
+                "evidence_id": link.evidence_id,
+                "match_status": link.match_status,
+                "confidence_score": link.confidence_score,
+                "notes": link.notes,
             }
-            for l in links
+            for link in links
         ]
     }
 
@@ -66,17 +68,17 @@ def list_tender_prooflinks(
         "count": len(links),
         "data": [
             {
-                "id": l.id,
-                "requirement_id": l.requirement_id,
-                "evidence_id": l.evidence_id,
-                "match_status": l.match_status,
-                "confidence_score": l.confidence_score,
-                "source_excerpt": l.source_excerpt,
-                "notes": l.notes,
-                "verified_by_user_id": l.verified_by_user_id,
-                "verified_at": l.verified_at.isoformat() if l.verified_at else None,
+                "id": link.id,
+                "requirement_id": link.requirement_id,
+                "evidence_id": link.evidence_id,
+                "match_status": link.match_status,
+                "confidence_score": link.confidence_score,
+                "source_excerpt": link.source_excerpt,
+                "notes": link.notes,
+                "verified_by_user_id": link.verified_by_user_id,
+                "verified_at": link.verified_at.isoformat() if link.verified_at else None,
             }
-            for l in links
+            for link in links
         ]
     }
 

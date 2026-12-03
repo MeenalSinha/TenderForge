@@ -3,6 +3,7 @@ Analytics & Operational Intelligence API Routes for TenderForge.
 """
 
 from typing import Any, Dict
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -23,4 +24,4 @@ def get_workspace_analytics(
     try:
         return svc.get_workspace_analytics(workspace_id)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e

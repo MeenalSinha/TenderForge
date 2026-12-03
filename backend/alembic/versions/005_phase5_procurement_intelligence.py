@@ -6,8 +6,9 @@ Create Date: 2026-11-06 12:00:00.000000
 
 """
 from typing import Sequence, Union
-from alembic import op
+
 import sqlalchemy as sa
+from alembic import op
 
 revision: str = '005_phase5_procurement_intelligence'
 down_revision: Union[str, None] = '004_phase4_auth_models'

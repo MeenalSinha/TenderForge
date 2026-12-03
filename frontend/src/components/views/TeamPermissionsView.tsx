@@ -1,11 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Users,
-  Plus,
-  ShieldCheck,
-  UserCheck,
-  Mail,
-  CheckCircle2
+  Plus
 } from 'lucide-react';
 import { User } from '../../types';
 
@@ -14,7 +10,7 @@ interface TeamPermissionsViewProps {
 }
 
 export const TeamPermissionsView: React.FC<TeamPermissionsViewProps> = ({
-  currentUser,
+  currentUser: _currentUser,
 }) => {
   const members = [
     {

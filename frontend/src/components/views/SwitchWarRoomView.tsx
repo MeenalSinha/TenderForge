@@ -1,14 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import {
   Zap,
   Send,
   Bot,
   User,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  Terminal,
-  ShieldAlert
+  Terminal
 } from 'lucide-react';
 import { Tender, User as UserType } from '../../types';
 

@@ -3,9 +3,10 @@ Financial Proposal & Commercial Workspace API Routes for TenderForge.
 """
 
 from typing import Any, Dict, List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.app.core.rbac import Role, require_role
@@ -60,7 +61,7 @@ def create_financial_proposal(
         )
         return _serialize_financial_proposal(fin_prop)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/tenders/{tender_id}/financial-proposal")
@@ -110,7 +111,7 @@ def add_line_item(
             "line_total": item.line_total,
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/financial-proposals/{proposal_id}/scenarios")
@@ -135,7 +136,7 @@ def generate_scenarios(
             for s in scenarios
         ]
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/financial-proposals/{proposal_id}/export-excel")
@@ -153,7 +154,7 @@ def export_excel(
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 def _serialize_financial_proposal(prop: FinancialProposal) -> Dict[str, Any]:

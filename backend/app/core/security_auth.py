@@ -11,9 +11,10 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
+
 import bcrypt
 import jwt
-from fastapi import HTTPException, status
+
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
 

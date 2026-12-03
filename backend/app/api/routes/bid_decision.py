@@ -2,7 +2,8 @@
 Bid/No-Bid Decision Intelligence API Routes for TenderForge.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -56,7 +57,7 @@ def evaluate_tender(
             "created_at": eval_record.created_at.isoformat(),
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/tenders/{tender_id}/bid-evaluation")
@@ -113,4 +114,4 @@ def record_human_bid_decision(
             "status": "recorded",
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e

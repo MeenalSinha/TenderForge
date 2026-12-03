@@ -1,10 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   CheckSquare,
-  Award,
-  Sliders,
   CheckCircle2,
-  AlertTriangle,
   ArrowRight
 } from 'lucide-react';
 import { Tender, Requirement } from '../../types';
@@ -17,7 +14,7 @@ interface RequirementsViewProps {
 
 export const RequirementsView: React.FC<RequirementsViewProps> = ({
   activeTender,
-  requirements,
+  requirements: _requirements,
   onNavigateTab,
 }) => {
   const evaluationCriteria = [

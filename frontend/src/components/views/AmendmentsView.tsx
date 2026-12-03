@@ -1,12 +1,7 @@
 import React from 'react';
 import {
   FileDiff,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  ShieldAlert,
-  FileText
+  ArrowRight
 } from 'lucide-react';
 import { Tender } from '../../types';
 

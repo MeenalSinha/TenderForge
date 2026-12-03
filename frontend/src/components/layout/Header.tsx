@@ -10,8 +10,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Menu,
-  X,
-  Sparkles
+  X
 } from 'lucide-react';
 import { Tender, User, Organization } from '../../types';
 

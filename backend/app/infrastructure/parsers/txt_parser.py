@@ -5,7 +5,7 @@ Plain Text Document Parser with multi-encoding recovery.
 from __future__ import annotations
 
 from typing import List
-from backend.app.core.config import settings
+
 from backend.app.core.exceptions import ParserException
 from backend.app.infrastructure.parsers.base import BaseParser, ParsedBlock, ParsedDocument
 

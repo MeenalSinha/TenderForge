@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import urllib.request
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, Query, status as http_status
+from typing import Any, Dict
+
+from fastapi import APIRouter, Depends
+from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 

@@ -7,8 +7,10 @@ and comprehensive explainability breakdowns.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Optional
+
 from sqlalchemy.orm import Session
+
 from backend.app.core.config import settings
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
@@ -51,7 +53,6 @@ class OpportunityMatchingService:
         org_certs = [str(c).lower() for c in (profile.certifications or [])] if profile else []
         is_blacklisted = False
 
-        evidence_titles = [e.title.lower() for e in evidence_items]
         evidence_tags = []
         for e in evidence_items:
             if e.tags and isinstance(e.tags, list):

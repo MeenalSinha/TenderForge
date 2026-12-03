@@ -3,17 +3,18 @@ Procurement Opportunities & Matching Engine API Routes.
 Provides opportunity discovery search, 9-dimension explainable matching, and workspace promotion.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.rbac import Role, require_role, get_current_user_claims
-from backend.app.infrastructure.database.models import OpportunityMatch, SourceOpportunity
+from backend.app.core.rbac import Role, get_current_user_claims, require_role
+from backend.app.infrastructure.database.models import OpportunityMatch
 from backend.app.infrastructure.database.session import get_db
-from backend.app.services.opportunity_service import OpportunityService
 from backend.app.services.opportunity_matching_service import OpportunityMatchingService
+from backend.app.services.opportunity_service import OpportunityService
 
 router = APIRouter(prefix="/opportunities", tags=["Procurement Opportunities"])
 
@@ -207,7 +208,7 @@ def evaluate_opportunity_match(
             },
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.post("/{opportunity_id}/promote")
@@ -239,4 +240,4 @@ def promote_opportunity(
             },
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

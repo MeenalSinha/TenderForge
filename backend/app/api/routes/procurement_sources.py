@@ -3,13 +3,14 @@ Procurement Sources API Routes.
 Manages source configurations and on-demand synchronization runs.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.rbac import Role, require_role, get_current_user_claims
+from backend.app.core.rbac import Role, get_current_user_claims, require_role
 from backend.app.infrastructure.database.models import ConnectorRun, ProcurementSource
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.opportunity_service import OpportunityService
@@ -108,7 +109,7 @@ async def sync_source(
             "errors": run.error_message,
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.get("/{source_id}/runs")

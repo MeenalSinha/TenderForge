@@ -5,6 +5,7 @@ Organization and Team Management REST API Routes.
 from __future__ import annotations
 
 from typing import List
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -19,7 +20,7 @@ from backend.app.api.schemas.auth import (
 from backend.app.api.schemas.common import ResponseEnvelope
 from backend.app.core.exceptions import EntityNotFoundException
 from backend.app.core.logging import correlation_id_ctx
-from backend.app.core.rbac import Role, require_role, get_current_user_claims
+from backend.app.core.rbac import Role, get_current_user_claims, require_role
 from backend.app.services.organization_service import OrganizationService
 
 router = APIRouter(prefix="/organizations", tags=["Organizations & Teams"])

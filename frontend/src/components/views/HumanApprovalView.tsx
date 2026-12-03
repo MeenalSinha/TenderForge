@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import {
   FileCheck,
-  CheckCircle2,
   Lock,
   ShieldCheck,
   ArrowRight,
-  UserCheck,
   Calendar
 } from 'lucide-react';
 import { Tender, User } from '../../types';
@@ -21,7 +19,6 @@ export const HumanApprovalView: React.FC<HumanApprovalViewProps> = ({
   activeTender,
   onNavigateTab,
 }) => {
-  const [isSigned, setIsSigned] = useState(true);
   const [signatureNotes, setSignatureNotes] = useState(
     'Proposal v2.1 thoroughly evaluated. All compliance clauses satisfied with verifiable ProofLink citations. Approved for formal submission to DISA.'
   );

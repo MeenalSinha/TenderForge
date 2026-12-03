@@ -7,8 +7,6 @@ from __future__ import annotations
 import hashlib
 import re
 from pathlib import Path
-from typing import Tuple
-from backend.app.core.exceptions import FileValidationException
 
 # Binary signatures (magic numbers)
 MAGIC_SIGNATURES = {

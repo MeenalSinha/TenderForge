@@ -1,10 +1,10 @@
 """Switch contracts package."""
 from backend.app.integrations.switch.contracts.schemas import (
-    SwitchRoomParticipant,
-    SwitchRoomContext,
     SwitchAgentCommand,
     SwitchRequirementCitation,
+    SwitchRoomContext,
     SwitchRoomNotification,
+    SwitchRoomParticipant,
 )
 
 __all__ = [

@@ -6,8 +6,9 @@ from __future__ import annotations
 
 import re
 from typing import Any, Dict, List, Optional
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func
 
 from backend.app.core.exceptions import (
     ConflictException,

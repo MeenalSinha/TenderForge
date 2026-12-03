@@ -7,6 +7,7 @@ from __future__ import annotations
 import csv
 import io
 from typing import List
+
 from backend.app.core.exceptions import ParserException
 from backend.app.infrastructure.parsers.base import BaseParser, ParsedBlock, ParsedDocument
 
@@ -46,7 +47,7 @@ class SpreadsheetParser(BaseParser):
                 blocks.append(block)
                 full_text_parts.append(text_repr)
             except Exception as e:
-                raise ParserException(f"Failed to parse CSV spreadsheet: {str(e)}")
+                raise ParserException(f"Failed to parse CSV spreadsheet: {str(e)}") from e
 
         elif ext.endswith(".xlsx"):
             try:
@@ -83,7 +84,7 @@ class SpreadsheetParser(BaseParser):
 
                 wb.close()
             except Exception as e:
-                raise ParserException(f"Failed to parse Excel workbook: {str(e)}")
+                raise ParserException(f"Failed to parse Excel workbook: {str(e)}") from e
         else:
             raise ParserException(f"Unsupported spreadsheet format for {filename}")
 

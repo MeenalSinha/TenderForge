@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
+
 from sqlalchemy.orm import Session
 
-from backend.app.core.errors import EntityNotFoundError, SecurityError
+from backend.app.core.errors import EntityNotFoundError
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
-    BidAudit,
     HumanApproval,
     Proposal,
     Tender,
@@ -56,7 +56,7 @@ class ApprovalService:
             raise ValueError(f"Invalid decision '{decision}'. Must be one of {valid_decisions}")
 
         now = datetime.now(timezone.utc)
-        
+
         # Compute cryptographic digital signature hash
         hash_payload = f"{tender_id}:{proposal_id or ''}:{audit_id or ''}:{decision}:{user_id}:{user_role}:{now.isoformat()}:{comments}"
         signature_hash = hashlib.sha256(hash_payload.encode("utf-8")).hexdigest()

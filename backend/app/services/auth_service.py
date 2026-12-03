@@ -7,8 +7,9 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
-from sqlalchemy.orm import Session
+
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.app.api.schemas.auth import UserRegisterRequest
 from backend.app.core.config import settings
@@ -241,7 +242,7 @@ class AuthService:
         token_record = db.execute(
             select(PasswordResetToken).where(
                 PasswordResetToken.token_hash == token_digest,
-                PasswordResetToken.is_used == False,
+                PasswordResetToken.is_used.is_(False),
                 PasswordResetToken.expires_at > now,
             )
         ).scalar_one_or_none()

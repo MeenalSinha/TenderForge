@@ -4,13 +4,13 @@ Agent Registry for discovering, loading, and managing specialized AI agent defin
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Dict, List, Optional
+
 import yaml
 
 from backend.app.core.logging import get_logger
-from backend.app.domain.agents.models import AgentDefinition, AgentRole
+from backend.app.domain.agents.models import AgentDefinition
 
 logger = get_logger("agent_registry")
 
@@ -40,9 +40,9 @@ class AgentRegistry:
             try:
                 with open(filepath, "r", encoding="utf-8") as f:
                     data = yaml.safe_load(f)
-                
+
                 agent = AgentDefinition(**data)
-                
+
                 # Load system prompt from file if specified
                 if agent.prompt_file:
                     root = Path(__file__).resolve().parent.parent.parent.parent.parent

@@ -4,10 +4,10 @@ TenderForge Main Application Factory & ASGI Entrypoint.
 
 from __future__ import annotations
 
-import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,30 +15,30 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.api.routes import (
+    analytics_router,
+    auth_router,
+    bid_decision_router,
+    bid_outcomes_router,
     compliance_router,
+    deadlines_router,
     documents_router,
     evidence_router,
+    financial_router,
     health_router,
+    knowledge_router,
+    market_router,
+    monitoring_router,
+    opportunities_router,
+    optimizations_router,
+    organizations_router,
+    portfolio_router,
     prooflink_router,
     proposals_router,
+    risks_router,
+    sources_router,
     switch_router,
     tenders_router,
     workflow_router,
-    bid_decision_router,
-    financial_router,
-    portfolio_router,
-    risks_router,
-    deadlines_router,
-    analytics_router,
-    optimizations_router,
-    auth_router,
-    organizations_router,
-    sources_router,
-    opportunities_router,
-    monitoring_router,
-    market_router,
-    bid_outcomes_router,
-    knowledge_router,
 )
 from backend.app.api.schemas.common import ErrorDetail, ResponseEnvelope
 from backend.app.core.config import settings

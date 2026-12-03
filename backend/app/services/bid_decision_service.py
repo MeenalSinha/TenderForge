@@ -17,8 +17,8 @@ recommendation to NO-BID RECOMMENDED or BID WITH CONDITIONS.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -170,7 +170,7 @@ class BidDecisionService:
         elif overall_score >= cond_thresh:
             recommendation = "BID WITH CONDITIONS"
             conditions.append("Review timeline and resource allocation to address score deficit.")
-            for dim_key, d in dimensions_eval.items():
+            for _dim_key, d in dimensions_eval.items():
                 if d["score"] < d["minimum_threshold"]:
                     conditions.append(f"Strengthen {d['label']}: {d['reasoning']}")
         else:
@@ -365,6 +365,6 @@ class BidDecisionService:
             for c in conditions:
                 lines.append(f"  - {c}")
         lines.append("\nDimension Summary:")
-        for k, d in dimensions.items():
+        for _k, d in dimensions.items():
             lines.append(f"  - {d['label']}: {d['score']}/100 ({d['status']}) - {d['reasoning']}")
         return "\n".join(lines)

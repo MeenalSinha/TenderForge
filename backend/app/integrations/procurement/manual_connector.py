@@ -9,7 +9,8 @@ import csv
 import io
 import json
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
+
 from backend.app.integrations.procurement.base_connector import (
     BaseProcurementConnector,
     ConnectorSyncResult,

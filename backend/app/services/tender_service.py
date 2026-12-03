@@ -6,8 +6,9 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
+
 from sqlalchemy.orm import Session
-from backend.app.core.config import settings
+
 from backend.app.core.exceptions import DocumentNotFoundError, TenderNotFoundError
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (

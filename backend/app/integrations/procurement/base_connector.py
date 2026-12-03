@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import abc
 import ipaddress
-import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
+
 from pydantic import BaseModel, Field
 
 

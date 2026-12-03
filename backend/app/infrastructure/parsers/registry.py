@@ -4,7 +4,8 @@ Parser Registry for TenderForge.
 
 from __future__ import annotations
 
-from typing import Dict, Optional, Type
+from typing import Dict
+
 from backend.app.core.exceptions import ParserException
 from backend.app.infrastructure.parsers.base import BaseParser
 from backend.app.infrastructure.parsers.docx_parser import DocxParser

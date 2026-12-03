@@ -3,11 +3,7 @@ import {
   PackageCheck,
   Download,
   FileText,
-  FileCheck,
-  ShieldCheck,
-  CheckCircle2,
-  Lock,
-  ExternalLink
+  CheckCircle2
 } from 'lucide-react';
 import { Tender } from '../../types';
 

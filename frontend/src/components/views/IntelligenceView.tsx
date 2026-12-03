@@ -1,12 +1,6 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   FileSearch,
-  CheckCircle2,
-  AlertTriangle,
-  FileText,
-  Filter,
-  Shield,
-  Clock,
   ArrowRight
 } from 'lucide-react';
 import { Tender, Requirement } from '../../types';
@@ -62,7 +56,7 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
             {activeTender?.title || 'Joint Multi-Domain Command & Control (JADC2) Cloud Integration'}
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Authority: {activeTender?.issuing_authority || 'US Department of Defense (DISA)'} • Est. Value: $
+            Authority: {activeTender?.issuing_authority || 'US Department of Defense (DISA)'} â€¢ Est. Value: $
             {(activeTender?.estimated_value || 12500000).toLocaleString()} USD
           </p>
         </div>
@@ -134,7 +128,7 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
             {req.source_excerpt && (
               <div className="p-2.5 bg-navy-900/80 rounded-xl border border-navy-700/60 text-[11px] font-mono text-slate-400">
                 <span className="text-cyan-400 font-semibold mr-1.5">Source Excerpt (p. {req.source_page || 1}):</span>
-                "{req.source_excerpt}"
+                &ldquo;{req.source_excerpt}&rdquo;
               </div>
             )}
           </div>

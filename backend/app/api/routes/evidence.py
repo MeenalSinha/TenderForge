@@ -5,8 +5,10 @@ Evidence & Organization Profile API endpoints for TenderForge.
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status as http_status
-from pydantic import BaseModel, Field
+
+from fastapi import APIRouter, Depends, Query
+from fastapi import status as http_status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.session import get_db

@@ -5,12 +5,11 @@ Generates structured proposal drafts with embedded ProofLink citations and DOCX 
 
 from __future__ import annotations
 
-import os
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
 import docx
-from docx.shared import Inches, Pt, RGBColor
+from docx.shared import Pt, RGBColor
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -19,14 +18,11 @@ from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
     CompanyEvidence,
     ComplianceMatrix,
-    EvidenceRequirementLink,
-    Organization,
     OrganizationProfile,
     Proposal,
     ProposalRevision,
     ProposalSection,
     Tender,
-    TenderRequirement,
 )
 from backend.app.services.compliance_service import ComplianceService
 from backend.app.services.prooflink_service import ProofLinkStatus

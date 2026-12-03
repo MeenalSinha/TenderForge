@@ -9,10 +9,10 @@ Supports pluggable storage providers:
 from __future__ import annotations
 
 import os
-import shutil
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import BinaryIO, Optional, Union
+from typing import Optional
+
 from backend.app.core.config import settings
 from backend.app.core.exceptions import StorageException
 from backend.app.core.logging import get_logger
@@ -72,7 +72,7 @@ class LocalStorageProvider(BaseStorageProvider):
             return str(target)
         except Exception as e:
             logger.error(f"Failed to save file '{relative_path}': {e}")
-            raise StorageException(f"Failed to write storage file: {str(e)}")
+            raise StorageException(f"Failed to write storage file: {str(e)}") from e
 
     def read(self, relative_path: str) -> bytes:
         target = self._resolve_path(relative_path)

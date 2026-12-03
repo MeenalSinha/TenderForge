@@ -13,14 +13,12 @@ from __future__ import annotations
 
 import logging
 from enum import Enum
-from typing import Callable, List, Optional
-from fastapi import Depends, Header, HTTPException, status
-from sqlalchemy.orm import Session
+from typing import Optional
+
+from fastapi import Header, HTTPException, status
 
 from backend.app.core.config import settings
 from backend.app.core.security_auth import decode_access_token
-from backend.app.infrastructure.database.models import User, UserRole
-from backend.app.infrastructure.database.session import get_db
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +67,7 @@ def get_current_user_claims(
     authorization: Optional[str] = Header(None),
 ) -> dict:
     """Extract authenticated user claims from Authorization Bearer JWT header.
-    
+
     The browser or API client must supply a valid signed JWT access token.
     Client-supplied X-User-Role and X-User-Id headers are untrusted and rejected.
     """

@@ -5,47 +5,38 @@ Tool execution handlers with Role-Based Access Control for TenderForge Switch Ag
 from __future__ import annotations
 
 import base64
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
+
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import EntityNotFoundError, SecurityError
 from backend.app.core.logging import get_logger
 from backend.app.domain.agents.registry import agent_registry
 from backend.app.infrastructure.database.models import (
-    BidAudit,
-    ComplianceMatrix,
-    Document,
-    HumanApproval,
-    Organization,
-    OrganizationProfile,
-    Proposal,
-    ProposalSection,
-    Tender,
-    TenderRequirement,
     Workspace,
 )
+from backend.app.services.advanced_prooflink_service import AdvancedProofLinkService
+from backend.app.services.amendment_service import AmendmentService
 from backend.app.services.approval_service import ApprovalService
 from backend.app.services.audit_service import AuditService
+from backend.app.services.bid_decision_service import BidDecisionService
 from backend.app.services.compliance_service import ComplianceService
 from backend.app.services.document_service import DocumentService
 from backend.app.services.evidence_service import EvidenceService
 from backend.app.services.export_service import ExportService
-from backend.app.services.prooflink_service import ProofLinkService
-from backend.app.services.proposal_service import ProposalService
-from backend.app.services.tender_intelligence_service import TenderIntelligenceService
-from backend.app.services.tender_service import TenderService
-from backend.app.services.bid_decision_service import BidDecisionService
-from backend.app.services.advanced_prooflink_service import AdvancedProofLinkService
 from backend.app.services.financial_service import FinancialService
-from backend.app.services.risk_service import RiskService
+from backend.app.services.knowledge_library_service import KnowledgeLibraryService
+from backend.app.services.market_intelligence_service import MarketIntelligenceService
+from backend.app.services.opportunity_matching_service import OpportunityMatchingService
+from backend.app.services.opportunity_service import OpportunityService
+from backend.app.services.portfolio_service import PortfolioService
+from backend.app.services.prooflink_service import ProofLinkService
 from backend.app.services.proposal_optimization_service import ProposalOptimizationService
 from backend.app.services.proposal_revision_service import ProposalRevisionService
-from backend.app.services.portfolio_service import PortfolioService
-from backend.app.services.opportunity_service import OpportunityService
-from backend.app.services.opportunity_matching_service import OpportunityMatchingService
-from backend.app.services.amendment_service import AmendmentService
-from backend.app.services.market_intelligence_service import MarketIntelligenceService
-from backend.app.services.knowledge_library_service import KnowledgeLibraryService
+from backend.app.services.proposal_service import ProposalService
+from backend.app.services.risk_service import RiskService
+from backend.app.services.tender_intelligence_service import TenderIntelligenceService
+from backend.app.services.tender_service import TenderService
 
 logger = get_logger("tool_handlers")
 
@@ -232,7 +223,7 @@ class ToolDispatcher:
             "evidence_type": ev.evidence_type,
             "issuer": ev.issuer,
             "reference_number": ev.reference_number,
-            "status": ev.status,
+            "evidence_status": ev.status,
             "summary": ev.summary,
             "extracted_data": ev.extracted_data,
         }
@@ -277,7 +268,7 @@ class ToolDispatcher:
             "proposal_id": proposal.id,
             "title": proposal.title,
             "version": proposal.current_version,
-            "status": proposal.status,
+            "proposal_status": proposal.status,
             "docx_path": proposal.docx_file_path,
         }
 
@@ -293,7 +284,7 @@ class ToolDispatcher:
             "status": "success",
             "proposal_id": proposal.id,
             "version": proposal.current_version,
-            "status": proposal.status,
+            "proposal_status": proposal.status,
             "sections": sections,
         }
 

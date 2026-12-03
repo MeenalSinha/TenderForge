@@ -6,17 +6,16 @@ Performs adversarial, objective reviews of proposal drafts against original tend
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import EntityNotFoundError
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
     BidAudit,
-    ComplianceMatrix,
     Proposal,
     ProposalSection,
     Tender,
-    TenderRequirement,
 )
 from backend.app.services.compliance_service import ComplianceService
 from backend.app.services.prooflink_service import ProofLinkStatus
@@ -125,11 +124,6 @@ class AuditService:
                 })
 
         # 2. Audit Mandatory Requirements Coverage
-        requirements = db.query(TenderRequirement).filter(
-            TenderRequirement.tender_id == tender.id
-        ).all()
-        mandatory_reqs = [r for r in requirements if r.classification == "mandatory"]
-
         if matrix:
             for item in matrix.items:
                 if item.get("classification") == "mandatory" and item.get("status") == "Non-Compliant":
@@ -179,10 +173,10 @@ class AuditService:
             findings=findings,
         )
         db.add(audit)
-        
+
         # Update proposal status to 'auditing' or 'pending_human_review'
         proposal.status = "pending_human_review" if verdict != AuditVerdict.SUBMISSION_BLOCKED else "auditing"
-        
+
         db.commit()
         db.refresh(audit)
         logger.info(f"Completed bid audit for proposal {proposal_id}: Verdict='{verdict}', Score={readiness_score}%, Findings={len(findings)}")

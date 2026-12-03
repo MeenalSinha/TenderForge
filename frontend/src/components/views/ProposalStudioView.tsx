@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   FileText,
   Save,
-  RefreshCw,
   Eye,
   Edit3,
   Link2,
@@ -17,7 +16,7 @@ interface ProposalStudioViewProps {
 }
 
 export const ProposalStudioView: React.FC<ProposalStudioViewProps> = ({
-  activeTender,
+  activeTender: _activeTender,
   onNavigateTab,
 }) => {
   const [activeSection, setActiveSection] = useState('executive_summary');

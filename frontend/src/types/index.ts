@@ -70,7 +70,7 @@ export interface BidEvaluation {
   overall_score: number;
   eligibility_gates_passed: boolean;
   recommendation: 'BID' | 'BID WITH CONDITIONS' | 'NO-BID RECOMMENDED';
-  dimensions: Record<string, any>;
+  dimensions: Record<string, unknown>;
   human_decision: 'PENDING' | 'APPROVED_BID' | 'APPROVED_NO_BID' | 'OVERRIDDEN';
   human_decision_by?: string;
   human_decision_rationale?: string;

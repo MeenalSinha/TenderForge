@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
 import {
   FileText,
@@ -11,11 +12,8 @@ import {
   TrendingUp,
   Activity,
   CheckCircle2,
-  AlertCircle,
   Clock,
   Compass,
-  FileCheck,
-  Layers,
   ChevronDown
 } from 'lucide-react';
 import { Sparkline } from '../common/Sparkline';
@@ -36,11 +34,11 @@ interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({
   user,
   tenders,
-  opportunities,
+  opportunities: _opportunities,
   recommendations,
   switchStatus,
-  marketTrends,
-  bidLearning,
+  marketTrends: _marketTrends,
+  bidLearning: _bidLearning,
   onSelectTender,
   onNavigateTab,
 }) => {

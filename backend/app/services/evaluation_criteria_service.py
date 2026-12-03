@@ -9,14 +9,12 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Dict, List, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.infrastructure.database.models import (
     EvaluationCriteria,
-    Proposal,
     Tender,
-    TenderRequirement,
-    utcnow,
 )
 
 logger = logging.getLogger(__name__)
@@ -52,12 +50,6 @@ class EvaluationCriteriaService:
             return existing
 
         # Derive criteria from requirements and metadata
-        requirements = (
-            session.query(TenderRequirement)
-            .filter(TenderRequirement.tender_id == tender_id)
-            .all()
-        )
-
         criteria_definitions = [
             {
                 "criterion_code": "CRIT-TECH-01",

@@ -3,8 +3,6 @@ import {
   Scale,
   CheckCircle2,
   AlertTriangle,
-  ShieldCheck,
-  FileCheck,
   ArrowRight
 } from 'lucide-react';
 import { Tender } from '../../types';
@@ -15,7 +13,7 @@ interface BidAuditViewProps {
 }
 
 export const BidAuditView: React.FC<BidAuditViewProps> = ({
-  activeTender,
+  activeTender: _activeTender,
   onNavigateTab,
 }) => {
   const auditChecks = [

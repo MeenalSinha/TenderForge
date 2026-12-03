@@ -5,7 +5,8 @@ Standardized API Envelope and Error Schemas.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Generic, List, Optional, TypeVar
+from typing import Generic, List, Optional, TypeVar
+
 from pydantic import BaseModel, Field
 
 DataT = TypeVar("DataT")

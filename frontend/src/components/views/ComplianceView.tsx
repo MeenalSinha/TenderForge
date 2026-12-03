@@ -3,11 +3,7 @@ import {
   ShieldAlert,
   CheckCircle2,
   AlertTriangle,
-  XCircle,
-  Filter,
-  FileCheck,
-  ArrowRight,
-  ExternalLink
+  ArrowRight
 } from 'lucide-react';
 import { Tender, ComplianceItem } from '../../types';
 
@@ -18,7 +14,7 @@ interface ComplianceViewProps {
 }
 
 export const ComplianceView: React.FC<ComplianceViewProps> = ({
-  activeTender,
+  activeTender: _activeTender,
   complianceItems,
   onNavigateTab,
 }) => {

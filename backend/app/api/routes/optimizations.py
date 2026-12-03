@@ -3,8 +3,9 @@ Proposal Optimization, Evaluation Criteria, Quality Check, and Revisions API Rou
 """
 
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.app.core.rbac import Role, require_role
@@ -80,7 +81,7 @@ def extract_criteria(
             for c in items
         ]
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 # Optimization Endpoints
@@ -109,7 +110,7 @@ def analyze_and_optimize(
             for o in opts
         ]
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/proposals/{proposal_id}/optimizations")
@@ -154,7 +155,7 @@ def apply_optimization(
             "applied_at": o.applied_at.isoformat() if o.applied_at else None,
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 # Revisions & Quality Endpoints
@@ -183,7 +184,7 @@ def update_section(
             "updated_at": sec.updated_at.isoformat(),
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/proposals/{proposal_id}/diff")
@@ -198,7 +199,7 @@ def diff_revisions(
     try:
         return svc.compare_revisions(proposal_id, v_old, v_new)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/proposals/{proposal_id}/quality-check")
@@ -225,4 +226,4 @@ def validate_proposal_quality(
             "created_at": qc.created_at.isoformat(),
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e

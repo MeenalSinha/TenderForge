@@ -4,11 +4,11 @@ Document Service: Handles validation, storage persistence, and document retrieva
 
 from __future__ import annotations
 
-import os
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
 from sqlalchemy.orm import Session
+
 from backend.app.core.config import settings
 from backend.app.core.exceptions import (
     DocumentNotFoundError,

@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import {
   DollarSign,
-  Calculator,
-  Layers,
-  ArrowRight,
-  Plus,
-  CheckCircle2
+  ArrowRight
 } from 'lucide-react';
 import { Tender } from '../../types';
 
@@ -15,7 +11,7 @@ interface FinancialBOQViewProps {
 }
 
 export const FinancialBOQView: React.FC<FinancialBOQViewProps> = ({
-  activeTender,
+  activeTender: _activeTender,
   onNavigateTab,
 }) => {
   const [selectedScenario, setSelectedScenario] = useState<'base' | 'conservative' | 'aggressive'>('base');

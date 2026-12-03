@@ -12,14 +12,14 @@ Centralized risk registry aggregating exposures across:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
+
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.infrastructure.database.models import (
     BidRisk,
     ComplianceMatrix,
-    CompanyEvidence,
     FinancialProposal,
     Tender,
     TenderDeadline,

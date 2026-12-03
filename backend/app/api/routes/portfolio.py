@@ -3,6 +3,7 @@ Tender Portfolio & Multi-Workspace Lifecycle API Routes for TenderForge.
 """
 
 from typing import Any, Dict, Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -29,7 +30,7 @@ def get_portfolio_overview(
     try:
         return svc.get_portfolio_overview(workspace_id)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/tenders/{tender_id}/stage")
@@ -49,4 +50,4 @@ def update_tender_stage(
             "updated_at": wf.updated_at.isoformat(),
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e

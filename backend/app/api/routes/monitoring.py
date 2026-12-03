@@ -4,16 +4,15 @@ Enables continuous monitoring, version snapshots, amendment impact detection, an
 """
 
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.rbac import Role, require_role, get_current_user_claims
+from backend.app.core.rbac import Role, get_current_user_claims, require_role
 from backend.app.infrastructure.database.models import (
-    TenderAmendment,
     TenderMonitorSubscription,
-    TenderSnapshot,
 )
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.amendment_service import AmendmentService
@@ -195,5 +194,5 @@ def acknowledge_amendment(
             "acknowledged_at": amendment.acknowledged_at.isoformat(),
         }
     except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 

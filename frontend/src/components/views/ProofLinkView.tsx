@@ -5,7 +5,6 @@ import {
   ShieldCheck,
   FileText,
   Lock,
-  ExternalLink,
   ArrowRight
 } from 'lucide-react';
 import { Tender } from '../../types';

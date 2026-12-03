@@ -6,19 +6,16 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
+
 from sqlalchemy.orm import Session
+
 from backend.app.core.config import settings
 from backend.app.core.exceptions import (
-    AIConfigurationRequiredError,
     FileValidationException,
     TenderNotFoundError,
 )
 from backend.app.core.logging import get_logger
-from backend.app.domain.intelligence.models import (
-    ExtractedRequirement,
-    StructuredTenderIntelligence,
-)
 from backend.app.infrastructure.ai.factory import get_ai_provider
 from backend.app.infrastructure.database.models import (
     ExtractedContent,
@@ -70,7 +67,7 @@ class TenderIntelligenceService:
                 "Upload a tender document and link it to the tender before requesting analysis."
             )
 
-        doc_ids = [l.document_id for l in linked_docs]
+        doc_ids = [doc_link.document_id for doc_link in linked_docs]
 
         # 2. Gather extracted content chunks
         chunks = (

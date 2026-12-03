@@ -1,18 +1,12 @@
 import React from 'react';
 import {
   Bot,
-  CheckCircle2,
-  Clock,
-  Shield,
   Zap,
-  Terminal,
-  Activity,
-  Layers,
   ArrowRight
 } from 'lucide-react';
 
 interface AgentActivityViewProps {
-  switchStatus: any;
+  switchStatus: any; // eslint-disable-line @typescript-eslint/no-explicit-any
   onNavigateTab: (tabId: string) => void;
 }
 

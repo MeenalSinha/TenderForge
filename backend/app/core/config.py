@@ -12,8 +12,8 @@ import os
 import secrets
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
 import yaml
-from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     DB_ECHO: bool = False
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 10
+    # Seconds before a pooled connection is recycled (prevents stale
+    # PostgreSQL connections behind load balancers). Default 30 minutes.
+    DB_POOL_RECYCLE: int = 1800
 
     # Storage
     STORAGE_PROVIDER: str = "local"

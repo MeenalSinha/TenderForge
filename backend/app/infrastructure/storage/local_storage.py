@@ -4,11 +4,11 @@ Secure Storage Adapter for TenderForge.
 
 from __future__ import annotations
 
-import os
 import uuid
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Optional, Tuple
+
 from backend.app.core.config import settings
 from backend.app.core.exceptions import StorageException
 
@@ -74,7 +74,7 @@ class LocalStorageAdapter(BaseStorageAdapter):
             relative_path = str(file_path.relative_to(self.root))
             return str(file_path), relative_path
         except Exception as e:
-            raise StorageException(f"Failed to persist file: {str(e)}")
+            raise StorageException(f"Failed to persist file: {str(e)}") from e
 
     def read(self, storage_path: str) -> bytes:
         target = self._resolve_safe_path(storage_path)

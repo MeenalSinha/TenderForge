@@ -3,6 +3,7 @@ Bid Risk & Mitigation Registry API Routes for TenderForge.
 """
 
 from typing import Any, Dict, List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -94,7 +95,7 @@ def create_risk(
             "status": r.status,
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/tenders/{tender_id}/risks/harvest")
@@ -118,7 +119,7 @@ def harvest_risks(
             for r in harvested
         ]
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.patch("/risks/{risk_id}")
@@ -145,4 +146,4 @@ def update_risk(
             "updated_at": r.updated_at.isoformat(),
         }
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e

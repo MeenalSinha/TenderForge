@@ -3,11 +3,7 @@ import {
   Building,
   Shield,
   Save,
-  CheckCircle2,
-  Lock,
-  Globe,
-  Mail,
-  MapPin
+  CheckCircle2
 } from 'lucide-react';
 import { Organization, User } from '../../types';
 
@@ -17,7 +13,7 @@ interface OrgProfileViewProps {
 }
 
 export const OrgProfileView: React.FC<OrgProfileViewProps> = ({
-  user,
+  user: _user,
   organizations,
 }) => {
   const [orgName, setOrgName] = useState(organizations[0]?.name || 'Apex Global Defense & IT Solutions');
