@@ -12,10 +12,12 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.errors import EntityNotFoundError, SecurityError
 from backend.app.infrastructure.database.models import (
+    CompanyEvidence,
     ComplianceControlMapping,
     GovernanceAuditEvent,
     GovernancePolicy,
     LegalHold,
+    OrganizationMember,
     RoleDelegation,
 )
 
@@ -36,6 +38,7 @@ class GovernanceService:
         before_values: Any,
         after_values: Any,
         reason: Optional[str],
+        correlation_id: Optional[str] = None,
     ) -> str:
         payload = json.dumps(
             {
@@ -48,6 +51,7 @@ class GovernanceService:
                 "before": before_values,
                 "after": after_values,
                 "reason": reason,
+                "corr": correlation_id,
             },
             sort_keys=True,
             separators=(",", ":"),
@@ -85,6 +89,7 @@ class GovernanceService:
             before_values,
             after_values,
             reason,
+            correlation_id,
         )
         ev = GovernanceAuditEvent(
             organization_id=organization_id,
@@ -126,6 +131,7 @@ class GovernanceService:
                 ev.before_values,
                 ev.after_values,
                 ev.reason,
+                ev.correlation_id,
             )
             if recomputed != ev.event_hash:
                 return {"valid": False, "checked_events": idx + 1, "broken_event_id": ev.id, "reason": "Event payload hash mismatch."}
@@ -141,6 +147,12 @@ class GovernanceService:
         user_id: str,
         change_reason: str,
     ) -> GovernancePolicy:
+        if not isinstance(rules, dict) or not rules:
+            raise ValueError("Policy rules must be a non-empty JSON object.")
+        if "min_approvers" in rules and (not isinstance(rules["min_approvers"], int) or rules["min_approvers"] < 1):
+            raise ValueError("min_approvers must be an integer >= 1.")
+        if "retention_days" in rules and (not isinstance(rules["retention_days"], int) or rules["retention_days"] < 1):
+            raise ValueError("retention_days must be an integer >= 1.")
         prev = (
             db.query(GovernancePolicy)
             .filter(
@@ -203,6 +215,17 @@ class GovernanceService:
     ) -> RoleDelegation:
         if delegator_user_id == delegate_user_id:
             raise ValueError("Cannot delegate role to yourself.")
+        member = (
+            db.query(OrganizationMember)
+            .filter(
+                OrganizationMember.organization_id == organization_id,
+                OrganizationMember.user_id == delegate_user_id,
+                OrganizationMember.status == "active",
+            )
+            .first()
+        )
+        if not member:
+            raise ValueError("Delegate user must be an active member of the organization.")
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         exp_naive = expires_at.replace(tzinfo=None) if expires_at.tzinfo else expires_at
         if exp_naive <= now:
@@ -315,6 +338,14 @@ class GovernanceService:
     ) -> ComplianceControlMapping:
         if control_layer not in VALID_CONTROL_LAYERS:
             raise ValueError(f"control_layer must be one of {sorted(VALID_CONTROL_LAYERS)}")
+        if evidence_id:
+            ev = (
+                db.query(CompanyEvidence)
+                .filter(CompanyEvidence.id == evidence_id, CompanyEvidence.organization_id == organization_id)
+                .first()
+            )
+            if not ev:
+                raise SecurityError("Evidence record not found for this organization.")
         rec = ComplianceControlMapping(
             organization_id=organization_id,
             framework=framework,

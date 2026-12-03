@@ -70,3 +70,14 @@
   - **Phase 19:** Release preflight (`get_release_preflight`), `OperationalReadinessView.tsx`, `.github/workflows/ci.yml`, Vitest component suite (`Phase13_14.test.tsx`, resolving `TD-30`).
 - **Migration:** Added `backend/alembic/versions/010_phase16_18_enterprise_platform.py` (verified `upgrade`/`downgrade`/`re-upgrade` on SQLite).
 - **Verification:** `173 passed` (`pytest tests -q`), `ruff check` (`0` violations), Vitest (`9/9`), `eslint` (`0`), `tsc --noEmit` (`0`), `vite build` clean.
+
+---
+
+## 2026-12-03 — Phases 15–19 Independent Audit & Hardening
+- **Confirmed & Fixed (`AUD-15-001`..`AUD-19-002`):**
+  - Phase 15: Configurable thresholds, `Decimal` tiering, timezone-safe deadline conflict detection, buyer/timeframe UI filters.
+  - Phase 16: Real `X-API-Key` authentication & scope check (`/external/portfolio-summary`), real outbound `dispatch_webhook_delivery()` with SSRF re-validation & retry/dead-lettering, `Decimal` + ISO currency validation in imports.
+  - Phase 17: Enforced SoD in `ApprovalService.record_decision()`, enforced `LegalHold` in `ExportService.revoke_package()`, validated policy rules, active-member delegation check, cross-org evidence check on control mapping, and `correlation_id` in audit hash chain.
+  - Phase 18: Scoped `get_operational_summary()` `ProcessingJob`/`ConnectorRun` counts by `organization_id`; upgraded `create_and_verify_backup()` to export real org business records and verify restoration into an isolated SQLite DB.
+  - Phase 19: Upgraded `get_release_preflight(db)` with live DB `SELECT 1` and storage write probe; reconciled `docs/roadmap/README.md` & root `README.md`.
+- **Verification:** `173 passed` (`pytest tests -q`), `ruff check backend tests` (`0` errors), Vitest (`9/9`), `eslint` (`0`), `tsc --noEmit` (`0`), `vite build` clean.

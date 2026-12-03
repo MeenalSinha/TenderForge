@@ -14,10 +14,14 @@ from sqlalchemy.orm import Session
 from backend.app.core.errors import EntityNotFoundError
 from backend.app.core.logging import get_logger
 from backend.app.infrastructure.database.models import (
+    GovernancePolicy,
     HumanApproval,
     Proposal,
+    ProposalRevision,
     Tender,
+    Workspace,
 )
+from backend.app.services.governance_service import GovernanceService
 
 logger = get_logger("approval_service")
 
@@ -54,6 +58,30 @@ class ApprovalService:
         valid_decisions = (ApprovalDecision.APPROVED, ApprovalDecision.REJECTED, ApprovalDecision.CHANGES_REQUESTED)
         if decision not in valid_decisions:
             raise ValueError(f"Invalid decision '{decision}'. Must be one of {valid_decisions}")
+
+        if decision == ApprovalDecision.APPROVED and proposal_id:
+            ws = db.query(Workspace).filter(Workspace.id == tender.workspace_id).first()
+            if ws:
+                sod_pol = (
+                    db.query(GovernancePolicy)
+                    .filter(
+                        GovernancePolicy.organization_id == ws.organization_id,
+                        GovernancePolicy.policy_name == "segregation_of_duties",
+                        GovernancePolicy.is_active.is_(True),
+                    )
+                    .first()
+                )
+                if sod_pol and (sod_pol.rules_json or {}).get("prevent_self_approval", True):
+                    latest_rev = (
+                        db.query(ProposalRevision)
+                        .filter(ProposalRevision.proposal_id == proposal_id)
+                        .order_by(ProposalRevision.version_number.desc(), ProposalRevision.created_at.desc())
+                        .first()
+                    )
+                    if latest_rev:
+                        GovernanceService.enforce_segregation_of_duties(
+                            user_id, latest_rev.author_id, "proposal_approval"
+                        )
 
         now = datetime.now(timezone.utc)
 

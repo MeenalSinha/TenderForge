@@ -9,7 +9,15 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.security_auth import hash_password
-from backend.app.infrastructure.database.models import Organization, OrganizationMember, User
+from backend.app.infrastructure.database.models import (
+    Document,
+    Organization,
+    OrganizationMember,
+    ProcessingJob,
+    Tender,
+    User,
+    Workspace,
+)
 from backend.app.services.operations_service import OperationsService, TenantTTLCache
 
 API_PREFIX = settings.API_V1_PREFIX
@@ -86,19 +94,44 @@ def test_phase18_19_cache_backup_restore_ops_and_preflight(client: TestClient, d
     # Admin B cannot access Org A operations summary
     assert client.get(f"{API_PREFIX}/operations/summary?organization_id={org_a.id}", headers=hdr_admin_b).status_code == 404
 
-    # Backup + isolated restore verification succeeds
+    # Seed Org A business data & Org B failed job (must NOT leak into Org A summary)
+    ws_a = Workspace(id=str(uuid4()), organization_id=org_a.id, name="Ops WS A")
+    ws_b = Workspace(id=str(uuid4()), organization_id=org_b.id, name="Ops WS B")
+    db_session.add_all([ws_a, ws_b])
+    db_session.flush()
+    db_session.add(Tender(workspace_id=ws_a.id, title="Backup Tender", reference_number="BKP-1"))
+    doc_b = Document(
+        workspace_id=ws_b.id,
+        original_filename="b.pdf",
+        file_extension=".pdf",
+        mime_type="application/pdf",
+        file_size_bytes=10,
+        checksum_sha256="b" * 64,
+        storage_path="b.pdf",
+        processing_status="failed",
+    )
+    db_session.add(doc_b)
+    db_session.flush()
+    db_session.add(ProcessingJob(document_id=doc_b.id, stage="parsing", status="failed"))
+    db_session.commit()
+
+    # Backup + isolated DB restore verification succeeds with real business records
     r_bkp = client.post(f"{API_PREFIX}/operations/backups/verify", headers=hdr_admin_a)
     assert r_bkp.status_code == 201
     assert r_bkp.json()["backup"]["restore_verified"] is True
+    assert "business record" in r_bkp.json()["backup"]["restore_notes"]
     assert len(r_bkp.json()["backup"]["checksum_sha256"]) == 64
 
-    # Release preflight
+    # Release preflight checks DB connectivity & writable storage
     r_pre = client.get(f"{API_PREFIX}/operations/release-preflight", headers=hdr_admin_a)
     assert r_pre.status_code == 200
     assert r_pre.json()["ready_for_release"] is True
+    check_names = {c["check"] for c in r_pre.json()["checks"]}
+    assert {"database_connectivity", "storage_path_writable"}.issubset(check_names)
 
-    # Operational summary reflects verified backup
+    # Operational summary reflects verified backup AND does not leak Org B's failed job
     r_sum = client.get(f"{API_PREFIX}/operations/summary", headers=hdr_admin_a)
     assert r_sum.status_code == 200
+    assert r_sum.json()["jobs"]["failed"] == 0
     assert r_sum.json()["latest_backup"]["restore_verified"] is True
-    assert OperationsService.get_release_preflight()["app_version"] == settings.APP_VERSION
+    assert OperationsService.get_release_preflight(db_session)["app_version"] == settings.APP_VERSION

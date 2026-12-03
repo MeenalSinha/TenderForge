@@ -1,0 +1,15 @@
+# Implementation Matrix — Phases 15–19
+
+| Req ID | Phase | Feature | Source Location | Model | API Endpoint | Frontend | Test File | Status |
+|---|---|---|---|---|---|---|---|---|
+| P15-01 | 15 | Org Portfolio Analytics & Strategic Plan | `portfolio_service.py` | `Tender`, `BidOutcomeRecord`, `BidEvaluation` | `/portfolio/organization/{intelligence,strategic-plan}` | `PortfolioIntelligenceView.tsx` | `test_phase15_portfolio_intelligence.py` | FIXED_AND_VERIFIED |
+| P16-01 | 16 | Enterprise Integrations & SSRF | `enterprise_integration_service.py` | `EnterpriseIntegration` | `/enterprise-integrations` | `EnterpriseIntegrationsView.tsx` | `test_phase16_enterprise_integrations.py` | FIXED_AND_VERIFIED |
+| P16-02 | 16 | API Key Auth, Scopes & Rotation | `enterprise_integration_service.py` | `IntegrationApiKey` | `/enterprise-integrations/external/portfolio-summary`, `/api-keys/*` | `EnterpriseIntegrationsView.tsx` | `test_phase16_enterprise_integrations.py` | FIXED_AND_VERIFIED |
+| P16-03 | 16 | Outbound Webhook Dispatch, HMAC & Retry | `enterprise_integration_service.py` | `WebhookSubscription`, `WebhookDelivery` | `/enterprise-integrations/webhooks/{id}/dispatch` | `EnterpriseIntegrationsView.tsx` | `test_phase16_enterprise_integrations.py` | FIXED_AND_VERIFIED |
+| P16-04 | 16 | CSV/JSON Import Preview & Decimal/ISO Validation | `enterprise_integration_service.py` | `Tender` | `/enterprise-integrations/import/tenders` | `EnterpriseIntegrationsView.tsx` | `test_phase16_enterprise_integrations.py` | FIXED_AND_VERIFIED |
+| P17-01 | 17 | Versioned Policies, SoD & Legal Hold Enforcement | `governance_service.py`, `approval_service.py`, `export_service.py` | `GovernancePolicy`, `LegalHold`, `RoleDelegation` | `/governance/{policies,legal-holds,delegations}` | `GovernanceAdminView.tsx` | `test_phase17_governance.py` | FIXED_AND_VERIFIED |
+| P17-02 | 17 | Hash-Chained Audit Log & Control Mapping | `governance_service.py` | `GovernanceAuditEvent`, `ComplianceControlMapping` | `/governance/{audit-events,controls}` | `GovernanceAdminView.tsx` | `test_phase17_governance.py` | FIXED_AND_VERIFIED |
+| P18-01 | 18 | Org-Scoped Ops Summary & TenantTTLCache | `operations_service.py` | `ProcessingJob`, `ConnectorRun`, `WebhookDelivery` | `/operations/summary` | `OperationalReadinessView.tsx` | `test_phase18_19_reliability_release.py` | FIXED_AND_VERIFIED |
+| P18-02 | 18 | Business-Data Backup & Isolated SQLite Restore | `operations_service.py` | `BackupVerificationRecord` | `/operations/backups/verify` | `OperationalReadinessView.tsx` | `test_phase18_19_reliability_release.py` | FIXED_AND_VERIFIED |
+| P19-01 | 19 | Release Preflight, CI & Vitest Suite | `operations_service.py`, `.github/workflows/ci.yml` | — | `/operations/release-preflight` | `OperationalReadinessView.tsx`, `Phase13_14.test.tsx` | `test_phase18_19_reliability_release.py` | FIXED_AND_VERIFIED |
+| INF-01 | 15–19 | Docker, Live PostgreSQL, Browser E2E | `Dockerfile`, `docker-compose.yml` | — | — | — | — | BLOCKED |

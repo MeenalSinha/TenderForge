@@ -13,11 +13,20 @@ from backend.app.core.config import settings
 from backend.app.core.errors import SecurityError
 from backend.app.core.security_auth import hash_password
 from backend.app.infrastructure.database.models import (
+    BidEvaluation,
     GovernanceAuditEvent,
     Organization,
     OrganizationMember,
+    Proposal,
+    ProposalQualityCheck,
+    ProposalRevision,
+    ProposalSection,
+    Tender,
     User,
+    Workspace,
 )
+from backend.app.services.approval_service import ApprovalService
+from backend.app.services.export_service import ExportService
 from backend.app.services.governance_service import GovernanceService
 
 API_PREFIX = settings.API_V1_PREFIX
@@ -121,3 +130,55 @@ def test_phase17_governance_sod_hash_chain_and_legal_holds(client: TestClient, d
     # Cross-tenant isolation
     assert client.get(f"{API_PREFIX}/governance/policies?organization_id={org_a.id}", headers=hdr_b).status_code == 404
     assert client.get(f"{API_PREFIX}/governance/audit-events?organization_id={org_a.id}", headers=hdr_b).status_code == 404
+
+    # Cross-service enforcement: SoD in ApprovalService & LegalHold in ExportService
+    ws_a = Workspace(id=str(uuid4()), organization_id=org_a.id, name="P17 WS")
+    db_session.add(ws_a)
+    db_session.flush()
+    tender_a = Tender(workspace_id=ws_a.id, title="Gov Tender", reference_number="GOV-1")
+    db_session.add(tender_a)
+    db_session.flush()
+    db_session.add(
+        BidEvaluation(
+            tender_id=tender_a.id,
+            dimensions={},
+            overall_score=90.0,
+            eligibility_gates_passed=True,
+            failed_gates=[],
+            recommendation="BID",
+            conditions=[],
+            executive_summary="OK",
+        )
+    )
+    prop = Proposal(tender_id=tender_a.id, title="Gov Prop", status="pending_human_review", current_version=1)
+    db_session.add(prop)
+    db_session.flush()
+    db_session.add(ProposalSection(proposal_id=prop.id, section_number="1", title="Sec", content="Body"))
+    db_session.add(ProposalQualityCheck(proposal_id=prop.id, formatting_score=100.0, placeholder_count=0, passed=True))
+    db_session.add(
+        ProposalRevision(
+            proposal_id=prop.id,
+            version_number=1,
+            author_type="human",
+            author_id=admin_a.id,
+            change_summary="Initial",
+            snapshot={},
+        )
+    )
+    db_session.commit()
+
+    # Enable SoD policy -> author (admin_a) cannot self-approve
+    svc.upsert_policy(db_session, org_a.id, "segregation_of_duties", {"prevent_self_approval": True}, admin_a.id, "Enable SoD")
+    with pytest.raises(SecurityError, match="Segregation-of-duties"):
+        ApprovalService().record_decision(
+            db_session, tender_a.id, admin_a.id, "Gov Admin A", "Approver", "Approved", "Self approve attempt", proposal_id=prop.id
+        )
+
+    # Independent approver succeeds, package generated, legal hold blocks revocation
+    ApprovalService().record_decision(
+        db_session, tender_a.id, "independent-approver", "Independent", "Approver", "Approved", "Independent signoff", proposal_id=prop.id
+    )
+    pkg = ExportService().generate_validated_bid_package(db_session, tender_a.id, user_id="independent-approver")
+    svc.place_legal_hold(db_session, org_a.id, "bid_package", pkg.id, "Litigation hold", admin_a.id)
+    with pytest.raises(SecurityError, match="legal hold"):
+        ExportService().revoke_package(db_session, pkg.id, "Attempted deletion under hold")

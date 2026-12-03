@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
+from backend.app.core.errors import SecurityError
 from backend.app.core.security_auth import hash_password
 from backend.app.infrastructure.database.models import (
     Organization,
@@ -79,20 +82,50 @@ def test_phase16_integrations_keys_hmac_webhooks_and_csv_import(client: TestClie
     )
     assert r_key.status_code == 201
     key_id = r_key.json()["api_key"]["id"]
-    assert r_key.json()["secret_once"].startswith("tf_live_")
+    raw_key = r_key.json()["secret_once"]
+    assert raw_key.startswith("tf_live_")
+
+    # External endpoint accepts valid X-API-Key
+    r_ext = client.get(f"{API_PREFIX}/enterprise-integrations/external/portfolio-summary", headers={"X-API-Key": raw_key})
+    assert r_ext.status_code == 200
+    assert r_ext.json()["organization_id"] == org_a.id
 
     r_list_keys = client.get(f"{API_PREFIX}/enterprise-integrations/api-keys", headers=hdr_a)
     assert "secret_once" not in str(r_list_keys.json())
     assert "key_hash" not in str(r_list_keys.json())
 
     assert client.post(f"{API_PREFIX}/enterprise-integrations/api-keys/{key_id}/rotate", headers=hdr_a).status_code == 200
+    # Old rotated key is immediately rejected
+    assert client.get(f"{API_PREFIX}/enterprise-integrations/external/portfolio-summary", headers={"X-API-Key": raw_key}).status_code == 401
     assert client.get(f"{API_PREFIX}/enterprise-integrations/api-keys?organization_id={org_a.id}", headers=hdr_b).status_code == 404
 
-    # Signed webhook + replay protection + idempotent delivery + dead-letter
+    # Signed webhook + replay protection + real HTTP dispatch + retry + dead-letter
     svc = EnterpriseIntegrationService()
     sig = svc.sign_webhook_payload("whsec_test", 1700000000, {"event": "bid.handed_over"})
     assert svc.verify_webhook_signature("whsec_test", sig, {"event": "bid.handed_over"}, now_ts=1700000050) is True
     assert svc.verify_webhook_signature("whsec_test", sig, {"event": "bid.handed_over"}, now_ts=1700001000) is False
+
+    sub, wh_secret = svc.create_webhook_subscription(db_session, org_a.id, "https://example.com/hook", ["bid.handed_over"])
+    deliv = svc.enqueue_webhook_delivery(
+        db_session, sub.id, org_a.id, "bid.handed_over", {"tender_id": "t-1"}, "idem-1", wh_secret
+    )
+    ok_transport = httpx.MockTransport(lambda req: httpx.Response(200, json={"ok": True}))
+    sent = svc.dispatch_webhook_delivery(db_session, deliv.id, org_a.id, wh_secret, transport=ok_transport)
+    assert sent.delivery_status == "delivered"
+    assert sent.response_status == 200
+
+    # Failure -> dead_letter after max_attempts
+    deliv2 = svc.enqueue_webhook_delivery(
+        db_session, sub.id, org_a.id, "bid.handed_over", {"tender_id": "t-2"}, "idem-2", wh_secret
+    )
+    fail_transport = httpx.MockTransport(lambda req: httpx.Response(503))
+    d_fail = svc.dispatch_webhook_delivery(db_session, deliv2.id, org_a.id, wh_secret, transport=fail_transport, max_attempts=1)
+    assert d_fail.delivery_status == "dead_letter"
+
+    # Revoked webhook rejects further dispatch
+    svc.revoke_webhook_subscription(db_session, sub.id, org_a.id)
+    with pytest.raises(SecurityError, match="revoked"):
+        svc.dispatch_webhook_delivery(db_session, deliv2.id, org_a.id, wh_secret, transport=ok_transport)
 
     # CSV import preview & partial-failure handling
     csv_data = "title,reference_number,estimated_value\nValid Bid,REF-1,10000\n,REF-2,500\nBad Val,REF-3,-50\n"

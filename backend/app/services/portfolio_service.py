@@ -255,6 +255,9 @@ class PortfolioService:
         min_thresh = settings.market_intelligence_config.get("learning_engine", {}).get(
             "min_sample_size_for_statistical_projection", 5
         )
+        planning_cfg = settings.market_intelligence_config.get("portfolio_planning", {})
+        small_max = Decimal(str(planning_cfg.get("small_tier_max", "100000")))
+        medium_max = Decimal(str(planning_cfg.get("medium_tier_max", "1000000")))
         meets_threshold = eligible_decided >= min_thresh
         win_rate = round((len(won) / eligible_decided * 100.0) if eligible_decided > 0 else 0.0, 1)
 
@@ -278,14 +281,14 @@ class PortfolioService:
             return sorted(rows, key=lambda r: r["eligible_decided"], reverse=True)
 
         def _size_tier(t: Tender) -> str:
-            v = float(t.estimated_value or 0.0)
-            if v <= 0:
+            v = Decimal(str(t.estimated_value or "0"))
+            if v <= Decimal("0"):
                 return "unspecified"
-            if v < 100000:
-                return "small (<100k)"
-            if v < 1000000:
-                return "medium (100k-1M)"
-            return "large (>=1M)"
+            if v < small_max:
+                return f"small (<{small_max})"
+            if v < medium_max:
+                return f"medium ({small_max}-{medium_max})"
+            return f"large (>={medium_max})"
 
         open_tasks = (
             db.query(HumanTask)
@@ -378,15 +381,22 @@ class PortfolioService:
             t for t in tenders if (t.status or "draft").lower() not in ("won", "lost", "cancelled", "withdrawn", "abandoned", "awarded_won")
         ]
 
-        # Deadline conflict detection (within window_hours)
+        planning_cfg = settings.market_intelligence_config.get("portfolio_planning", {})
+        buyer_conc_thresh = float(planning_cfg.get("buyer_concentration_threshold", 0.5))
+        cat_conc_thresh = float(planning_cfg.get("category_concentration_threshold", 0.6))
+
+        def _norm_dt(dt: datetime) -> datetime:
+            return dt.astimezone(timezone.utc).replace(tzinfo=None) if dt.tzinfo else dt
+
+        # Deadline conflict detection (within window_hours, timezone-safe)
         deadlined = sorted(
             [t for t in active if t.submission_deadline is not None],
-            key=lambda x: x.submission_deadline,
+            key=lambda x: _norm_dt(x.submission_deadline),
         )
         conflicts: List[Dict[str, Any]] = []
         for idx in range(len(deadlined) - 1):
             t1, t2 = deadlined[idx], deadlined[idx + 1]
-            diff_hours = abs((t2.submission_deadline - t1.submission_deadline).total_seconds()) / 3600.0
+            diff_hours = abs((_norm_dt(t2.submission_deadline) - _norm_dt(t1.submission_deadline)).total_seconds()) / 3600.0
             if diff_hours <= window_hours:
                 conflicts.append({
                     "tender_a": {"id": t1.id, "title": t1.title, "deadline": t1.submission_deadline.isoformat()},
@@ -405,10 +415,10 @@ class PortfolioService:
                 if t.procurement_category:
                     cat_counts[t.procurement_category] = cat_counts.get(t.procurement_category, 0) + 1
             for b, cnt in buyer_counts.items():
-                if cnt / len(active) > 0.5:
+                if cnt / len(active) > buyer_conc_thresh:
                     concentration_warnings.append(f"Buyer concentration: {cnt}/{len(active)} active bids target '{b}'.")
             for c, cnt in cat_counts.items():
-                if cnt / len(active) > 0.6:
+                if cnt / len(active) > cat_conc_thresh:
                     concentration_warnings.append(f"Category concentration: {cnt}/{len(active)} active bids in '{c}'.")
 
         # Gate-preserving prioritization (eligibility_gates_passed MUST outrank failed gates)

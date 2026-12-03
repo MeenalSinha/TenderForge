@@ -9,8 +9,10 @@ import io
 import json
 import secrets
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional, Tuple
 
+import httpx
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import EntityNotFoundError, SecurityError
@@ -23,6 +25,7 @@ from backend.app.infrastructure.database.models import (
     Workspace,
 )
 from backend.app.integrations.procurement.base_connector import BaseProcurementConnector
+from backend.app.services.bid_outcome_service import SUPPORTED_ISO_CURRENCIES
 
 SUPPORTED_INTEGRATION_CATEGORIES = {"erp", "crm", "dms", "idp", "bi", "procurement"}
 
@@ -152,6 +155,30 @@ class EnterpriseIntegrationService:
         key.revoked_at = datetime.now(timezone.utc).replace(tzinfo=None)
         db.commit()
         db.refresh(key)
+        return key
+
+    def authenticate_api_key(
+        self,
+        db: Session,
+        raw_key: str,
+        required_scope: Optional[str] = None,
+    ) -> IntegrationApiKey:
+        """Authenticate an incoming X-API-Key against SHA-256 hash, expiry, status, and scope."""
+        if not raw_key or not raw_key.startswith("tf_live_"):
+            raise SecurityError("Invalid API key format.")
+        key_hash = self._hash_secret(raw_key)
+        key = db.query(IntegrationApiKey).filter(IntegrationApiKey.key_hash == key_hash).first()
+        if not key:
+            raise SecurityError("Invalid API key.")
+        if key.status != "active":
+            raise SecurityError(f"API key is '{key.status}'.")
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if key.expires_at is not None and key.expires_at < now:
+            key.status = "expired"
+            db.commit()
+            raise SecurityError("API key has expired.")
+        if required_scope and required_scope not in (key.scopes_json or []):
+            raise SecurityError(f"API key lacks required scope '{required_scope}'.")
         return key
 
     def create_webhook_subscription(
@@ -301,6 +328,76 @@ class EnterpriseIntegrationService:
         db.refresh(deliv)
         return deliv
 
+    def dispatch_webhook_delivery(
+        self,
+        db: Session,
+        delivery_id: str,
+        organization_id: str,
+        signing_secret: str,
+        transport: Optional[httpx.BaseTransport] = None,
+        max_attempts: int = 3,
+    ) -> WebhookDelivery:
+        """Dispatch a persisted webhook delivery over HTTP with SSRF re-validation & HMAC signing."""
+        deliv = (
+            db.query(WebhookDelivery)
+            .filter(WebhookDelivery.id == delivery_id, WebhookDelivery.organization_id == organization_id)
+            .first()
+        )
+        if not deliv:
+            raise EntityNotFoundError("Webhook delivery not found.")
+        if deliv.delivery_status == "delivered":
+            return deliv
+
+        sub = (
+            db.query(WebhookSubscription)
+            .filter(
+                WebhookSubscription.id == deliv.subscription_id,
+                WebhookSubscription.organization_id == organization_id,
+            )
+            .first()
+        )
+        if not sub or not sub.is_active:
+            raise SecurityError("Webhook subscription is missing or revoked.")
+
+        # Re-validate destination URL at dispatch time to block DNS rebinding / SSRF
+        self._validate_url(sub.target_url)
+
+        ts = int(datetime.now(timezone.utc).timestamp())
+        sig = self.sign_webhook_payload(signing_secret, ts, deliv.payload_json)
+        deliv.signature_header = sig
+
+        try:
+            with httpx.Client(timeout=10.0, follow_redirects=False, transport=transport) as client:
+                resp = client.post(
+                    sub.target_url,
+                    json=deliv.payload_json,
+                    headers={
+                        "X-TenderForge-Signature": sig,
+                        "X-TenderForge-Event": deliv.event_type,
+                        "X-TenderForge-Delivery": deliv.id,
+                    },
+                )
+            ok = 200 <= resp.status_code < 300
+            return self.record_delivery_attempt(
+                db=db,
+                delivery_id=deliv.id,
+                organization_id=organization_id,
+                success=ok,
+                response_status=resp.status_code,
+                error_message=None if ok else f"HTTP {resp.status_code}",
+                max_attempts=max_attempts,
+            )
+        except Exception as exc:
+            return self.record_delivery_attempt(
+                db=db,
+                delivery_id=deliv.id,
+                organization_id=organization_id,
+                success=False,
+                response_status=None,
+                error_message=str(exc),
+                max_attempts=max_attempts,
+            )
+
     def import_tenders_preview_or_commit(
         self,
         db: Session,
@@ -309,6 +406,7 @@ class EnterpriseIntegrationService:
         raw_content: str,
         fmt: str = "csv",
         commit: bool = False,
+        default_currency: str = "USD",
     ) -> Dict[str, Any]:
         ws = (
             db.query(Workspace)
@@ -317,6 +415,10 @@ class EnterpriseIntegrationService:
         )
         if not ws:
             raise EntityNotFoundError("Workspace not found for organization.")
+
+        norm_default_curr = (default_currency or "USD").strip().upper()
+        if norm_default_curr not in SUPPORTED_ISO_CURRENCIES:
+            raise ValueError(f"Unsupported default currency '{default_currency}'.")
 
         rows: List[Dict[str, Any]] = []
         if fmt.lower() == "json":
@@ -344,14 +446,19 @@ class EnterpriseIntegrationService:
                 continue
             if ref:
                 seen_refs.add(ref)
+            row_curr = (r.get("currency") or norm_default_curr).strip().upper()
+            if row_curr not in SUPPORTED_ISO_CURRENCIES:
+                errors.append({"row": idx, "error": f"Unsupported ISO currency '{row_curr}'."})
+                continue
             val_raw = r.get("estimated_value")
             est_val = None
             if val_raw not in (None, ""):
                 try:
-                    est_val = float(val_raw)
-                    if est_val < 0:
-                        raise ValueError("negative")
-                except ValueError:
+                    dec_val = Decimal(str(val_raw).strip())
+                    if dec_val < Decimal("0"):
+                        raise InvalidOperation("negative")
+                    est_val = float(dec_val.quantize(Decimal("0.01")))
+                except (InvalidOperation, ValueError):
                     errors.append({"row": idx, "error": f"Invalid estimated_value '{val_raw}'."})
                     continue
             valid_rows.append({
@@ -360,7 +467,7 @@ class EnterpriseIntegrationService:
                 "issuing_authority": (r.get("issuing_authority") or "").strip() or None,
                 "procurement_category": (r.get("procurement_category") or "").strip() or None,
                 "estimated_value": est_val,
-                "currency": (r.get("currency") or "USD").strip().upper(),
+                "currency": row_curr,
             })
 
         imported_ids: List[str] = []

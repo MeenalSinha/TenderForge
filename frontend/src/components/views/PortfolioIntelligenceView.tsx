@@ -13,14 +13,19 @@ export const PortfolioIntelligenceView: React.FC<PortfolioIntelligenceViewProps>
   const [intel, setIntel] = useState<any>(null);
   const [plan, setPlan] = useState<any>(null);
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [buyerFilter, setBuyerFilter] = useState('');
+  const [daysFilter, setDaysFilter] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!organizationId) return;
     setError(null);
-    const catParam = categoryFilter.trim() ? `&category=${encodeURIComponent(categoryFilter.trim())}` : '';
+    const params = new URLSearchParams({ organization_id: organizationId });
+    if (categoryFilter.trim()) params.set('category', categoryFilter.trim());
+    if (buyerFilter.trim()) params.set('buyer', buyerFilter.trim());
+    if (daysFilter.trim()) params.set('days', daysFilter.trim());
     const [iRes, pRes] = await Promise.all([
-      apiRequest(`/portfolio/organization/intelligence?organization_id=${organizationId}${catParam}`),
+      apiRequest(`/portfolio/organization/intelligence?${params.toString()}`),
       apiRequest(`/portfolio/organization/strategic-plan?organization_id=${organizationId}`),
     ]);
     if (iRes.success && iRes.data) {
@@ -31,7 +36,7 @@ export const PortfolioIntelligenceView: React.FC<PortfolioIntelligenceViewProps>
     if (pRes.success && pRes.data) {
       setPlan(pRes.data);
     }
-  }, [organizationId, categoryFilter]);
+  }, [organizationId, categoryFilter, buyerFilter, daysFilter]);
 
   useEffect(() => {
     void loadData();
@@ -49,13 +54,32 @@ export const PortfolioIntelligenceView: React.FC<PortfolioIntelligenceViewProps>
             Organization-wide pipeline, verified vs unverified outcomes, deadline conflicts, and gate-safe prioritization.
           </p>
         </div>
-        <input
-          type="text"
-          placeholder="Filter by category"
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="px-3 py-1.5 bg-navy-900 border border-navy-700 rounded-xl text-xs text-white"
-        />
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="text"
+            placeholder="Filter by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-1.5 bg-navy-900 border border-navy-700 rounded-xl text-xs text-white"
+          />
+          <input
+            type="text"
+            placeholder="Filter by buyer"
+            value={buyerFilter}
+            onChange={(e) => setBuyerFilter(e.target.value)}
+            className="px-3 py-1.5 bg-navy-900 border border-navy-700 rounded-xl text-xs text-white"
+          />
+          <select
+            value={daysFilter}
+            onChange={(e) => setDaysFilter(e.target.value)}
+            className="px-3 py-1.5 bg-navy-900 border border-navy-700 rounded-xl text-xs text-white"
+          >
+            <option value="">All Time</option>
+            <option value="30">Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="365">Last 365 Days</option>
+          </select>
+        </div>
       </div>
 
       {error && (

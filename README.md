@@ -3,7 +3,8 @@
 > **From Tender to Trustworthy Proposal.**  
 > *Flip the Switch Hackathon 2026 — Track: Best Business Workflow*  
 > *Core Technology: Switch AI + Multi-Agent Collaboration + Cryptographic ProofLink Traceability*  
-> **Release Status:** **RELEASE READY WITH DOCUMENTED LIMITATIONS** (101 Tests Passing, 81% Statement Coverage)
+> **Release Status:** **CONDITIONALLY READY WITH DOCUMENTED LIMITATIONS** (`173` Backend Tests Passing, `9/9` Frontend Vitest Tests, `0` Ruff/ESLint/TSC Errors; Live Docker/PostgreSQL/Browser E2E `BLOCKED` in sandbox)  
+> *Authoritative Roadmap & Audit Status:* See [PROJECT_IMPLEMENTATION_STATUS.md](docs/roadmap/PROJECT_IMPLEMENTATION_STATUS.md) and [docs/audits/phases-15-19/MASTER_AUDIT_REPORT.md](docs/audits/phases-15-19/MASTER_AUDIT_REPORT.md).
 
 ---
 

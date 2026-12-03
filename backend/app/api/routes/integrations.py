@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -19,6 +19,7 @@ from backend.app.infrastructure.database.models import (
 )
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.enterprise_integration_service import EnterpriseIntegrationService
+from backend.app.services.portfolio_service import PortfolioService
 
 router = APIRouter(prefix="/enterprise-integrations", tags=["Enterprise Integrations"])
 
@@ -52,6 +53,15 @@ class ImportTendersRequest(BaseModel):
     raw_content: str
     fmt: str = "csv"
     commit: bool = False
+    default_currency: str = "USD"
+    organization_id: Optional[str] = None
+
+
+class DispatchWebhookRequest(BaseModel):
+    event_type: str
+    payload: Dict[str, Any]
+    idempotency_key: str
+    signing_secret: str
     organization_id: Optional[str] = None
 
 
@@ -294,12 +304,68 @@ def revoke_webhook(
     principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.ADMIN)),
 ) -> Dict[str, Any]:
-    org_id = _resolve_org(db, principal, subscription_id and organization_id)
+    org_id = _resolve_org(db, principal, organization_id)
     try:
         sub = EnterpriseIntegrationService().revoke_webhook_subscription(db, subscription_id, org_id)
         return {"status": "success", "id": sub.id, "is_active": sub.is_active}
     except (EntityNotFoundError, SecurityError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/webhooks/{subscription_id}/dispatch")
+def dispatch_webhook_event(
+    subscription_id: str,
+    payload: DispatchWebhookRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.ADMIN)),
+) -> Dict[str, Any]:
+    org_id = _resolve_org(db, principal, payload.organization_id)
+    svc = EnterpriseIntegrationService()
+    try:
+        deliv = svc.enqueue_webhook_delivery(
+            db=db,
+            subscription_id=subscription_id,
+            organization_id=org_id,
+            event_type=payload.event_type,
+            payload=payload.payload,
+            idempotency_key=payload.idempotency_key,
+            signing_secret=payload.signing_secret,
+        )
+        dispatched = svc.dispatch_webhook_delivery(
+            db=db,
+            delivery_id=deliv.id,
+            organization_id=org_id,
+            signing_secret=payload.signing_secret,
+        )
+        return {
+            "status": "success",
+            "delivery": {
+                "id": dispatched.id,
+                "delivery_status": dispatched.delivery_status,
+                "attempt_count": dispatched.attempt_count,
+                "response_status": dispatched.response_status,
+                "last_error": dispatched.last_error,
+            },
+        }
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (SecurityError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/external/portfolio-summary")
+def external_api_key_portfolio_summary(
+    x_api_key: str = Header(..., alias="X-API-Key"),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    try:
+        key = EnterpriseIntegrationService().authenticate_api_key(
+            db=db, raw_key=x_api_key, required_scope="read:portfolio"
+        )
+    except SecurityError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+    return PortfolioService(db).get_organization_portfolio_intelligence(db, key.organization_id)
 
 
 @router.post("/import/tenders")
@@ -320,6 +386,7 @@ def import_tenders(
             raw_content=payload.raw_content,
             fmt=payload.fmt,
             commit=payload.commit,
+            default_currency=payload.default_currency,
         )
     except (ValueError, EntityNotFoundError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

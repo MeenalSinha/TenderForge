@@ -630,9 +630,13 @@ class ExportService:
         return record
 
     def revoke_package(self, db: Session, package_id: str, reason: str) -> BidPackage:
+        from backend.app.services.governance_service import GovernanceService
+
         pkg = db.query(BidPackage).filter(BidPackage.id == package_id).first()
         if not pkg:
             raise EntityNotFoundError(f"BidPackage '{package_id}' not found.")
+        GovernanceService.assert_not_under_legal_hold(db, pkg.organization_id, "bid_package", pkg.id)
+        GovernanceService.assert_not_under_legal_hold(db, pkg.organization_id, "tender", pkg.tender_id)
         if pkg.status == "REVOKED":
             raise SecurityError("Package is already revoked.")
         pkg.status = "REVOKED"

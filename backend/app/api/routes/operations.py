@@ -62,7 +62,8 @@ def run_backup_and_verify(
 
 @router.get("/release-preflight")
 def get_release_preflight(
+    db: Session = Depends(get_db),
     principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.ADMIN)),
 ) -> Dict[str, Any]:
-    return OperationsService.get_release_preflight()
+    return OperationsService.get_release_preflight(db)
