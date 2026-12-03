@@ -15,6 +15,7 @@ from backend.app.api.dependencies import (
     get_intelligence_service,
     get_tndr_service,
 )
+from backend.app.api.dependencies.tenant import resolve_workspace
 from backend.app.api.schemas.common import ResponseEnvelope
 from backend.app.api.schemas.tender import (
     TenderAnalysisRequest,
@@ -110,6 +111,8 @@ def get_tender(
     _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[TenderResponse]:
     tender = service.get_tender(db=db, tender_id=tender_id)
+    if isinstance(_principal, Principal):
+        resolve_workspace(db, _principal.to_dict(), tender.workspace_id)
     return ResponseEnvelope[TenderResponse](
         success=True,
         status_code=status.HTTP_200_OK,
@@ -155,6 +158,9 @@ def get_tender_requirements(
     service: TenderService = Depends(get_tndr_service),
     _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[TenderRequirementsGroupedResponse]:
+    if isinstance(_principal, Principal):
+        tender = service.get_tender(db=db, tender_id=tender_id)
+        resolve_workspace(db, _principal.to_dict(), tender.workspace_id)
     grouped = service.get_tender_requirements(tender_id, db)
     return ResponseEnvelope[TenderRequirementsGroupedResponse](
         success=True,

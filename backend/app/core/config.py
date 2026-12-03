@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     # Set to 12+ in production via environment: BCRYPT_ROUNDS=12
     BCRYPT_ROUNDS: int = 4
     AUTH_RATE_LIMIT_PER_MINUTE: int = 30
+    REDIS_URL: Optional[str] = None
 
     # Switch Room Integration
     SWITCH_API_URL: Optional[str] = None
@@ -328,6 +329,8 @@ class Settings(BaseSettings):
             data["AI_API_KEY"] = "***REDACTED***"
         if "password" in data.get("DATABASE_URL", "").lower():
             data["DATABASE_URL"] = "***REDACTED_DB_URL***"
+        if data.get("REDIS_URL") and "@" in data["REDIS_URL"]:
+            data["REDIS_URL"] = "***REDACTED_REDIS_URL***"
         return data
 
 

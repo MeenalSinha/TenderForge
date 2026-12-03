@@ -11,6 +11,7 @@ from fastapi import status as http_status
 from sqlalchemy.orm import Session
 
 from backend.app.api.dependencies import get_db, get_doc_service
+from backend.app.api.dependencies.tenant import resolve_workspace
 from backend.app.api.schemas.common import ResponseEnvelope
 from backend.app.api.schemas.document import (
     DocumentContentResponse,
@@ -107,6 +108,8 @@ def get_document(
     _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[DocumentResponse]:
     doc = service.get_document_by_id(document_id, db)
+    if isinstance(_principal, Principal):
+        resolve_workspace(db, _principal.to_dict(), doc.workspace_id)
     return ResponseEnvelope[DocumentResponse](
         success=True,
         status_code=http_status.HTTP_200_OK,
@@ -127,6 +130,9 @@ def get_document_content(
     service: DocumentService = Depends(get_doc_service),
     _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[DocumentContentResponse]:
+    if isinstance(_principal, Principal):
+        doc = service.get_document_by_id(document_id, db)
+        resolve_workspace(db, _principal.to_dict(), doc.workspace_id)
     content_data = service.get_document_content(document_id, db)
     return ResponseEnvelope[DocumentContentResponse](
         success=True,
@@ -148,6 +154,9 @@ def get_document_status(
     service: DocumentService = Depends(get_doc_service),
     _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[DocumentStatusResponse]:
+    if isinstance(_principal, Principal):
+        doc = service.get_document_by_id(document_id, db)
+        resolve_workspace(db, _principal.to_dict(), doc.workspace_id)
     status_data = service.get_processing_status(document_id, db)
     return ResponseEnvelope[DocumentStatusResponse](
         success=True,

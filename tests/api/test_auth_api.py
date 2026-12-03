@@ -39,7 +39,6 @@ from backend.app.api.schemas.auth import (
 )
 from backend.app.core.config import settings
 from backend.app.core.exceptions import RateLimitException
-from backend.app.services.auth_service import _login_attempts
 
 
 def test_auth_api_routes_lifecycle(db_session):

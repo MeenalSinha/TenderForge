@@ -5,9 +5,8 @@ Authentication and User Account Service for TenderForge Phase 4.
 from __future__ import annotations
 
 import re
-from collections import defaultdict
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional, Tuple
+from typing import Optional, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,10 +17,10 @@ from backend.app.core.exceptions import (
     AuthenticationException,
     ConflictException,
     EntityNotFoundException,
-    RateLimitException,
     ValidationException,
 )
 from backend.app.core.logging import get_logger
+from backend.app.core.rate_limiter import login_rate_limiter
 from backend.app.core.security_auth import (
     create_access_token,
     generate_secure_token,
@@ -40,47 +39,29 @@ from backend.app.infrastructure.database.models import (
 
 logger = get_logger("tenderforge.auth_service")
 
-# In-memory rate limit store (Phase 3; Phase 4+ will use Redis)
-_login_attempts: Dict[str, List[datetime]] = defaultdict(list)
-
-
 def check_login_rate_limit(email: str, ip_address: str) -> None:
     """Check if login attempts exceed the configured rate limit.
 
-    Raises AuthenticationException (429) if rate limit exceeded.
-    Uses sliding window: AUTH_RATE_LIMIT_PER_MINUTE attempts per 60s.
+    Raises RateLimitException (429) if rate limit exceeded.
+    Uses a Redis-backed sliding window (with in-memory fallback when REDIS_URL
+    is unset): AUTH_RATE_LIMIT_PER_MINUTE attempts per 60s.
 
     Args:
         email: Email address attempting to log in
         ip_address: IP address of the client
 
     Raises:
-        AuthenticationException: If rate limit is exceeded
+        RateLimitException: If rate limit is exceeded
     """
     limit = settings.AUTH_RATE_LIMIT_PER_MINUTE
     window_seconds = 60
-
-    key = f"{email.lower().strip()}:{ip_address}"
-    now = datetime.now(timezone.utc)
-    cutoff = now - timedelta(seconds=window_seconds)
-
-    # Remove attempts outside the window
-    _login_attempts[key] = [
-        attempt_time for attempt_time in _login_attempts[key] if attempt_time > cutoff
-    ]
-
-    # Check if limit exceeded
-    if len(_login_attempts[key]) >= limit:
-        logger.warning(
-            f"Rate limit exceeded for email '{email}' from IP '{ip_address}': "
-            f"{len(_login_attempts[key])} attempts in {window_seconds}s"
-        )
-        raise RateLimitException(
-            f"Too many login attempts. Please try again in {window_seconds} seconds."
-        )
-
-    # Record this attempt
-    _login_attempts[key].append(now)
+    key = f"ratelimit:login:{email.lower().strip()}:{ip_address}"
+    login_rate_limiter.check_and_record(
+        key=key,
+        limit=limit,
+        window_seconds=window_seconds,
+        log_context=f"email '{email}' from IP '{ip_address}'",
+    )
 
 
 def slugify(text: str) -> str:

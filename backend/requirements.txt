@@ -16,6 +16,7 @@ pyyaml>=6.0.0
 httpx>=0.27.0
 python-multipart>=0.0.9
 python-dotenv>=1.0.0
+redis>=5.0.0
 
 # Testing dependencies
 pytest>=8.2.0

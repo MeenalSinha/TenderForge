@@ -6,10 +6,12 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+
+from backend.app.api.dependencies.tenant import resolve_organization
 
 from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
@@ -131,6 +133,8 @@ def search_evidence(
     db: Session = Depends(get_db),
     _principal: Principal = Depends(authenticate_user),
 ):
+    if isinstance(_principal, Principal):
+        resolve_organization(db, _principal.to_dict(), organization_id)
     results = evidence_service.search_evidence(
         db=db,
         organization_id=organization_id,
@@ -163,7 +167,12 @@ def get_evidence_details(
 ):
     ev = evidence_service.get_evidence(db, evidence_id)
     if not ev:
-        return {"status": "error", "message": f"Evidence '{evidence_id}' not found."}, 404
+        raise HTTPException(
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail=f"Evidence '{evidence_id}' not found.",
+        )
+    if isinstance(_principal, Principal):
+        resolve_organization(db, _principal.to_dict(), ev.organization_id)
     return {
         "status": "success",
         "data": {

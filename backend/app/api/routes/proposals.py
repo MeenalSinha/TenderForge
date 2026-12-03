@@ -6,12 +6,14 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.app.api.dependencies.tenant import resolve_workspace
 from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
+from backend.app.infrastructure.database.models import Tender
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.approval_service import ApprovalService
 from backend.app.services.audit_service import AuditService
@@ -78,7 +80,19 @@ def get_proposal(
 ):
     proposal = proposal_service.get_proposal(db, proposal_id)
     if not proposal:
-        return {"status": "error", "message": f"Proposal '{proposal_id}' not found."}, 404
+        raise HTTPException(
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail=f"Proposal '{proposal_id}' not found.",
+        )
+
+    if isinstance(_principal, Principal):
+        tender = db.query(Tender).filter(Tender.id == proposal.tender_id).first()
+        if not tender:
+            raise HTTPException(
+                status_code=http_status.HTTP_404_NOT_FOUND,
+                detail=f"Proposal '{proposal_id}' not found.",
+            )
+        resolve_workspace(db, _principal.to_dict(), tender.workspace_id)
 
     return {
         "status": "success",
@@ -138,9 +152,27 @@ def get_latest_audit(
     db: Session = Depends(get_db),
     _principal: Principal = Depends(authenticate_user),
 ):
+    if isinstance(_principal, Principal):
+        proposal = proposal_service.get_proposal(db, proposal_id)
+        if not proposal:
+            raise HTTPException(
+                status_code=http_status.HTTP_404_NOT_FOUND,
+                detail=f"Proposal '{proposal_id}' not found.",
+            )
+        tender = db.query(Tender).filter(Tender.id == proposal.tender_id).first()
+        if not tender:
+            raise HTTPException(
+                status_code=http_status.HTTP_404_NOT_FOUND,
+                detail=f"Proposal '{proposal_id}' not found.",
+            )
+        resolve_workspace(db, _principal.to_dict(), tender.workspace_id)
+
     audit = audit_service.get_latest_audit(db, proposal_id)
     if not audit:
-        return {"status": "error", "message": f"No audit found for proposal '{proposal_id}'."}, 404
+        raise HTTPException(
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail=f"No audit found for proposal '{proposal_id}'.",
+        )
 
     return {
         "status": "success",
