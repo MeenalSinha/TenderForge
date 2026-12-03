@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from fastapi import status as http_status
 from sqlalchemy.orm import Session
 
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.compliance_service import ComplianceService
 
@@ -20,6 +21,7 @@ def evaluate_compliance(
     tender_id: str,
     evaluator: str = "ComplianceOfficer",
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.REVIEWER)),
 ):
     matrix = compliance_service.evaluate_tender_compliance(
         db=db,
@@ -44,6 +46,7 @@ def evaluate_compliance(
 def get_compliance_matrix(
     tender_id: str,
     db: Session = Depends(get_db),
+    _principal: Principal = Depends(authenticate_user),
 ):
     matrix = compliance_service.get_latest_matrix(db, tender_id)
     if not matrix:

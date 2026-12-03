@@ -11,6 +11,7 @@ from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.approval_service import ApprovalService
 from backend.app.services.audit_service import AuditService
@@ -48,6 +49,7 @@ def create_proposal(
     tender_id: str,
     payload: CreateProposalRequest,
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ):
     proposal = proposal_service.create_proposal_draft(
         db=db,
@@ -72,6 +74,7 @@ def create_proposal(
 def get_proposal(
     proposal_id: str,
     db: Session = Depends(get_db),
+    _principal: Principal = Depends(authenticate_user),
 ):
     proposal = proposal_service.get_proposal(db, proposal_id)
     if not proposal:
@@ -104,6 +107,7 @@ def audit_proposal(
     proposal_id: str,
     auditor: str = "BidAuditor",
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.REVIEWER)),
 ):
     audit = audit_service.audit_proposal(
         db=db,
@@ -132,6 +136,7 @@ def audit_proposal(
 def get_latest_audit(
     proposal_id: str,
     db: Session = Depends(get_db),
+    _principal: Principal = Depends(authenticate_user),
 ):
     audit = audit_service.get_latest_audit(db, proposal_id)
     if not audit:
@@ -158,6 +163,8 @@ def record_human_approval(
     proposal_id: str,
     payload: HumanApprovalRequest,
     db: Session = Depends(get_db),
+    # DR-05: Approval requires at minimum Approver role — AI agents cannot authorise submissions
+    _role: str = Depends(require_role(Role.APPROVER)),
 ):
     approval = approval_service.record_decision(
         db=db,
@@ -187,6 +194,7 @@ def export_bid_package(
     proposal_id: str,
     payload: ExportPackageRequest,
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.APPROVER)),
 ):
     zip_path = export_service.export_bid_package(
         db=db,

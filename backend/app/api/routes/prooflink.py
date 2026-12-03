@@ -11,6 +11,7 @@ from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.models import EvidenceRequirementLink, TenderRequirement
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.prooflink_service import ProofLinkService, ProofLinkStatus
@@ -30,6 +31,7 @@ def match_tender_evidence(
     tender_id: str,
     organization_id: str = Query(...),
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ):
     links = prooflink_service.match_all_tender_requirements(
         db=db,
@@ -57,6 +59,7 @@ def match_tender_evidence(
 def list_tender_prooflinks(
     tender_id: str,
     db: Session = Depends(get_db),
+    _principal: Principal = Depends(authenticate_user),
 ):
     requirements = db.query(TenderRequirement).filter(TenderRequirement.tender_id == tender_id).all()
     req_ids = [r.id for r in requirements]
@@ -88,6 +91,7 @@ def confirm_prooflink(
     link_id: str,
     payload: ProofLinkConfirmRequest,
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.REVIEWER)),
 ):
     link = prooflink_service.confirm_evidence_link(
         db=db,

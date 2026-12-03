@@ -19,6 +19,7 @@ from backend.app.api.schemas.document import (
     DocumentStatusResponse,
 )
 from backend.app.core.logging import correlation_id_ctx
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.services.document_service import DocumentService
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -36,6 +37,8 @@ def upload_document(
     workspace_id: Optional[str] = Form(None, description="Optional target workspace ID"),
     db: Session = Depends(get_db),
     service: DocumentService = Depends(get_doc_service),
+    # Minimum Author role required to ingest documents (coding-standards: role floors)
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> ResponseEnvelope[DocumentResponse]:
     file_bytes = file.file.read()
     doc = service.upload_and_register_document(
@@ -69,6 +72,7 @@ def list_documents(
     workspace_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     service: DocumentService = Depends(get_doc_service),
+    _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[DocumentListResponse]:
     docs, total = service.list_documents(
         db=db,
@@ -100,6 +104,7 @@ def get_document(
     document_id: str,
     db: Session = Depends(get_db),
     service: DocumentService = Depends(get_doc_service),
+    _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[DocumentResponse]:
     doc = service.get_document_by_id(document_id, db)
     return ResponseEnvelope[DocumentResponse](
@@ -120,6 +125,7 @@ def get_document_content(
     document_id: str,
     db: Session = Depends(get_db),
     service: DocumentService = Depends(get_doc_service),
+    _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[DocumentContentResponse]:
     content_data = service.get_document_content(document_id, db)
     return ResponseEnvelope[DocumentContentResponse](
@@ -140,6 +146,7 @@ def get_document_status(
     document_id: str,
     db: Session = Depends(get_db),
     service: DocumentService = Depends(get_doc_service),
+    _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[DocumentStatusResponse]:
     status_data = service.get_processing_status(document_id, db)
     return ResponseEnvelope[DocumentStatusResponse](

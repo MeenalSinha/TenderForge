@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.domain.agents.registry import agent_registry
 from backend.app.infrastructure.database.session import get_db
 from backend.app.integrations.switch.agent_bridge import switch_bridge
@@ -39,7 +40,9 @@ class RoomCommandRequest(BaseModel):
 
 
 @router.get("/switch/status", status_code=http_status.HTTP_200_OK)
-def get_switch_status():
+def get_switch_status(
+    _principal: Principal = Depends(authenticate_user),
+):
     """
     Check actual Switch Mesh connectivity and multi-agent subsystem health.
     Returns honest, evidence-based status: connected, degraded, disconnected, or not_configured.
@@ -81,7 +84,9 @@ def get_switch_status():
 
 
 @router.get("/switch/tools", status_code=http_status.HTTP_200_OK)
-def list_mcp_tools():
+def list_mcp_tools(
+    _principal: Principal = Depends(authenticate_user),
+):
     """List all available tools in Model Context Protocol (MCP) schema format."""
     return {
         "status": "success",
@@ -93,6 +98,7 @@ def list_mcp_tools():
 def execute_tool(
     payload: ToolExecuteRequest,
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ):
     """Execute a tool call with role-based permission verification."""
     result = tool_dispatcher.execute(
@@ -110,6 +116,7 @@ def execute_room_command(
     tender_id: str,
     payload: RoomCommandRequest,
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ):
     """Parse and execute a slash command typed into the Tender War Room."""
     result = switch_bridge.handle_slash_command(
@@ -126,6 +133,7 @@ def execute_room_command(
 def get_room_history(
     tender_id: str,
     db: Session = Depends(get_db),
+    _principal: Principal = Depends(authenticate_user),
 ):
     """Retrieve the event and message history for the active Tender War Room."""
     room = room_manager.get_room_by_tender(db, tender_id)
@@ -138,7 +146,9 @@ def get_room_history(
 
 
 @router.get("/switch/agents", status_code=http_status.HTTP_200_OK)
-def list_agents():
+def list_agents(
+    _principal: Principal = Depends(authenticate_user),
+):
     """List all configured specialized AI agents and their capabilities."""
     agents = agent_registry.list_agents()
     return {

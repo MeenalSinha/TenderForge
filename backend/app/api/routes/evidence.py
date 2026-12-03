@@ -11,6 +11,7 @@ from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.evidence_service import EvidenceService
 
@@ -47,6 +48,7 @@ def update_organization_profile(
     organization_id: str,
     payload: OrganizationProfileRequest,
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ):
     profile = evidence_service.get_or_create_profile(
         db=db,
@@ -72,6 +74,7 @@ def update_organization_profile(
 def get_organization_profile(
     organization_id: str,
     db: Session = Depends(get_db),
+    _principal: Principal = Depends(authenticate_user),
 ):
     profile = evidence_service.get_or_create_profile(db=db, organization_id=organization_id)
     return {
@@ -94,6 +97,7 @@ def register_evidence(
     organization_id: str,
     payload: CompanyEvidenceCreateRequest,
     db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ):
     ev = evidence_service.register_evidence(
         db=db,
@@ -125,6 +129,7 @@ def search_evidence(
     query: Optional[str] = Query(None),
     evidence_type: Optional[str] = Query(None),
     db: Session = Depends(get_db),
+    _principal: Principal = Depends(authenticate_user),
 ):
     results = evidence_service.search_evidence(
         db=db,
@@ -154,6 +159,7 @@ def search_evidence(
 def get_evidence_details(
     evidence_id: str,
     db: Session = Depends(get_db),
+    _principal: Principal = Depends(authenticate_user),
 ):
     ev = evidence_service.get_evidence(db, evidence_id)
     if not ev:

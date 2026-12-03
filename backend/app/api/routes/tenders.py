@@ -25,6 +25,7 @@ from backend.app.api.schemas.tender import (
     TenderResponse,
 )
 from backend.app.core.logging import correlation_id_ctx
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.services.tender_intelligence_service import TenderIntelligenceService
 from backend.app.services.tender_service import TenderService
 
@@ -41,6 +42,7 @@ def create_tender(
     payload: TenderCreateRequest,
     db: Session = Depends(get_db),
     service: TenderService = Depends(get_tndr_service),
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> ResponseEnvelope[TenderResponse]:
     tender = service.create_tender(
         title=payload.title,
@@ -75,6 +77,7 @@ def list_tenders(
     workspace_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     service: TenderService = Depends(get_tndr_service),
+    _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[TenderListResponse]:
     tenders, total = service.list_tenders(
         db=db,
@@ -98,14 +101,15 @@ def list_tenders(
 @router.get(
     "/{tender_id}",
     response_model=ResponseEnvelope[TenderResponse],
-    summary="Retrieve single tender details",
+    summary="Retrieve a single tender by ID",
 )
 def get_tender(
     tender_id: str,
     db: Session = Depends(get_db),
     service: TenderService = Depends(get_tndr_service),
+    _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[TenderResponse]:
-    tender = service.get_tender_by_id(tender_id, db)
+    tender = service.get_tender(db=db, tender_id=tender_id)
     return ResponseEnvelope[TenderResponse](
         success=True,
         status_code=status.HTTP_200_OK,
@@ -115,67 +119,51 @@ def get_tender(
     )
 
 
-def _run_coro_sync(coro):
-    """Resilient coroutine runner: attempts direct synchronous stepping before falling back to event loop."""
-    try:
-        return coro.send(None)
-    except StopIteration as e:
-        return e.value
-    except Exception:
-        return asyncio.run(coro)
-
-
 @router.post(
-    "/{tender_id}/analyze",
+    "/{tender_id}/analyse",
     response_model=ResponseEnvelope[TenderAnalysisResponse],
-    summary="Initiate AI-assisted intelligence extraction over linked tender documents",
+    summary="Run AI-powered tender analysis and extract structured requirements",
 )
 def analyze_tender(
     tender_id: str,
-    payload: Optional[TenderAnalysisRequest] = None,
+    payload: TenderAnalysisRequest,
     db: Session = Depends(get_db),
     intel_service: TenderIntelligenceService = Depends(get_intelligence_service),
+    _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> ResponseEnvelope[TenderAnalysisResponse]:
-    force = payload.force_reanalysis if payload else False
-    result_data = _run_coro_sync(
-        intel_service.analyze_tender(
-            tender_id=tender_id,
-            db=db,
-            force_reanalysis=force,
-        )
+    extra_kwargs = payload.model_dump() if payload is not None else {}
+    result = asyncio.get_event_loop().run_until_complete(
+        intel_service.analyze_tender(db=db, tender_id=tender_id, **extra_kwargs)
     )
-
-    is_ai_req = result_data.get("analysis_status") == "ai_configuration_required"
-    msg = (
-        "AI provider is not configured. Document parsed and segmented without AI extraction."
-        if is_ai_req
-        else "Tender intelligence extraction completed successfully."
-    )
-
     return ResponseEnvelope[TenderAnalysisResponse](
         success=True,
         status_code=status.HTTP_200_OK,
-        message=msg,
-        data=TenderAnalysisResponse.model_validate(result_data),
+        message="Tender analysis complete.",
+        data=TenderAnalysisResponse.model_validate(result),
         correlation_id=correlation_id_ctx.get(),
     )
 
 
 @router.get(
-    "/{tender_id}/analysis",
+    "/{tender_id}/requirements",
     response_model=ResponseEnvelope[TenderRequirementsGroupedResponse],
-    summary="Retrieve structured tender requirements grouped by category with source references",
+    summary="Retrieve structured requirements grouped by category",
 )
-def get_tender_analysis(
+def get_tender_requirements(
     tender_id: str,
     db: Session = Depends(get_db),
     service: TenderService = Depends(get_tndr_service),
+    _principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[TenderRequirementsGroupedResponse]:
-    grouped_data = service.get_tender_requirements(tender_id, db)
+    grouped = service.get_tender_requirements(tender_id, db)
     return ResponseEnvelope[TenderRequirementsGroupedResponse](
         success=True,
         status_code=status.HTTP_200_OK,
-        message="Tender requirements retrieved successfully.",
-        data=TenderRequirementsGroupedResponse.model_validate(grouped_data),
+        message="Tender requirements retrieved.",
+        data=TenderRequirementsGroupedResponse.model_validate(grouped),
         correlation_id=correlation_id_ctx.get(),
     )
+
+
+# Alias kept for backward compatibility with existing tests
+get_tender_analysis = get_tender_requirements
