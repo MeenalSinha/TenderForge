@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   FileSearch,
   ArrowRight
@@ -56,7 +56,7 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
             {activeTender?.title || 'Joint Multi-Domain Command & Control (JADC2) Cloud Integration'}
           </h3>
           <p className="text-xs text-ink-600 mt-0.5">
-            Authority: {activeTender?.issuing_authority || 'US Department of Defense (DISA)'} â€¢ Est. Value: $
+            Authority: {activeTender?.issuing_authority || 'US Department of Defense (DISA)'} • Est. Value: $
             {(activeTender?.estimated_value || 12500000).toLocaleString()} USD
           </p>
         </div>

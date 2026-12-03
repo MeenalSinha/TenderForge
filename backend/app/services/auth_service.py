@@ -161,6 +161,14 @@ class AuthService:
             "org_id": org.id,
         }
         token = create_access_token(claims)
+        session = UserSession(
+            user_id=user.id,
+            token_hash=hash_token(token),
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES),
+            is_revoked=False,
+        )
+        db.add(session)
+        db.commit()
         logger.info(f"Registered user '{user.email}' (ID: {user.id}) in organization '{org.name}'")
         return user, token
 
@@ -225,11 +233,12 @@ class AuthService:
     def logout_user(db: Session, token: str) -> bool:
         """Revoke the current session by token hash."""
         token_digest = hash_token(token)
-        session = db.execute(
+        sessions = db.execute(
             select(UserSession).where(UserSession.token_hash == token_digest)
-        ).scalar_one_or_none()
-        if session:
-            session.is_revoked = True
+        ).scalars().all()
+        if sessions:
+            for session in sessions:
+                session.is_revoked = True
             db.commit()
             return True
         return False

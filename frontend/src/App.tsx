@@ -5,6 +5,7 @@ import { User, Tender, Requirement, ComplianceItem, Organization } from './types
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { BrandLogo } from './components/common/BrandLogo';
+import { Button, EmptyState, LoadingState } from './components/ui';
 
 // Views
 import { DashboardView } from './components/views/DashboardView';
@@ -111,11 +112,11 @@ export default function App() {
 
   useEffect(() => {
     checkSession();
-    checkSwitchHealth();
   }, []);
 
   useEffect(() => {
     if (user) {
+      checkSwitchHealth();
       loadTenders();
       loadProcurementData();
     }
@@ -231,6 +232,10 @@ export default function App() {
     localStorage.removeItem('tf_token');
     setToken('');
     setUser(null);
+    setAuthError(null);
+    setAuthMode('login');
+    setRegPassword('');
+    setLoginPassword('');
     showToast('Signed out of TenderForge.');
   }
 
@@ -355,7 +360,10 @@ export default function App() {
           <div className="flex border-b border-warm-200 text-xs">
             <button
               type="button"
-              onClick={() => setAuthMode('login')}
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError(null);
+              }}
               className={`flex-1 py-2.5 font-medium border-b-2 transition ${
                 authMode === 'login'
                   ? 'border-burgundy-700 text-burgundy-700 font-semibold'
@@ -366,7 +374,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setAuthMode('register')}
+              onClick={() => {
+                setAuthMode('register');
+                setAuthError(null);
+              }}
               className={`flex-1 py-2.5 font-medium border-b-2 transition ${
                 authMode === 'register'
                   ? 'border-burgundy-700 text-burgundy-700 font-semibold'
@@ -710,8 +721,20 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'bid_readiness' && activeTender && (
-            <BidReadinessView tenderId={activeTender.id} />
+          {activeTab === 'bid_readiness' && (
+            activeTender ? (
+              <BidReadinessView tenderId={activeTender.id} />
+            ) : (
+              <EmptyState
+                title="No active tender selected"
+                description="Create or select a tender in your workspace before running a Bid Readiness assessment and package handover."
+                action={
+                  <Button variant="primary" onClick={() => setActiveTab('portfolio')}>
+                    Go to Tenders
+                  </Button>
+                }
+              />
+            )
           )}
 
           {activeTab === 'deliverables' && (
@@ -776,24 +799,44 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'bid_outcomes' && (selectedOrgId || organizations[0]?.id) && (
-            <BidOutcomeWorkspaceView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          {activeTab === 'bid_outcomes' && (
+            (selectedOrgId || organizations[0]?.id) ? (
+              <BidOutcomeWorkspaceView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+            ) : (
+              <LoadingState label="Loading organization context..." />
+            )
           )}
 
-          {activeTab === 'portfolio_intelligence' && (selectedOrgId || organizations[0]?.id) && (
-            <PortfolioIntelligenceView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          {activeTab === 'portfolio_intelligence' && (
+            (selectedOrgId || organizations[0]?.id) ? (
+              <PortfolioIntelligenceView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+            ) : (
+              <LoadingState label="Loading organization context..." />
+            )
           )}
 
-          {activeTab === 'enterprise_integrations' && (selectedOrgId || organizations[0]?.id) && (
-            <EnterpriseIntegrationsView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          {activeTab === 'enterprise_integrations' && (
+            (selectedOrgId || organizations[0]?.id) ? (
+              <EnterpriseIntegrationsView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+            ) : (
+              <LoadingState label="Loading organization context..." />
+            )
           )}
 
-          {activeTab === 'governance_admin' && (selectedOrgId || organizations[0]?.id) && (
-            <GovernanceAdminView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          {activeTab === 'governance_admin' && (
+            (selectedOrgId || organizations[0]?.id) ? (
+              <GovernanceAdminView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+            ) : (
+              <LoadingState label="Loading organization context..." />
+            )
           )}
 
-          {activeTab === 'operational_readiness' && (selectedOrgId || organizations[0]?.id) && (
-            <OperationalReadinessView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+          {activeTab === 'operational_readiness' && (
+            (selectedOrgId || organizations[0]?.id) ? (
+              <OperationalReadinessView organizationId={selectedOrgId || organizations[0]?.id || ''} />
+            ) : (
+              <LoadingState label="Loading organization context..." />
+            )
           )}
 
           {activeTab === 'bid_learning' && (
