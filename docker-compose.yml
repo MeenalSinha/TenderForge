@@ -42,11 +42,18 @@ services:
       APP_NAME: TenderForge
       DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-tenderforge}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tenderforge_db}}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Error: JWT_SECRET_KEY environment variable is required}
-      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: 1440
-      BCRYPT_ROUNDS: 12
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
+      BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
       STORAGE_ROOT: /app/storage
-      STORAGE_PROVIDER: local
-      LOG_LEVEL: INFO
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # AI provider — required for production (AI_PROVIDER=mock is rejected at startup)
+      AI_PROVIDER: ${AI_PROVIDER:?Error: AI_PROVIDER environment variable is required}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL_NAME: ${AI_MODEL_NAME:-gpt-4o}
+      AI_API_BASE_URL: ${AI_API_BASE_URL:-}
+      # CORS — set to the actual public URL(s) of the nginx/frontend service
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
     volumes:
       - tenderforge_storage:/app/storage
     # Backend API is bound to loopback only. It is reachable from the host

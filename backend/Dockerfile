@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
+COPY backend/requirements.txt .
 
 RUN pip install --no-cache-dir --user -r requirements.txt
 
@@ -37,10 +37,11 @@ COPY --from=builder /root/.local /home/tenderforge/.local
 ENV PATH=/home/tenderforge/.local/bin:$PATH
 
 # Copy application code and configuration
+# NOTE: frontend/dist is NOT copied here — the backend never serves static files.
+# Static assets are served by the nginx frontend container only (TD-27 fix).
 COPY --chown=tenderforge:tenderforge backend/ ./backend/
 COPY --chown=tenderforge:tenderforge config/ ./config/
 COPY --chown=tenderforge:tenderforge scripts/ ./scripts/
-COPY --chown=tenderforge:tenderforge frontend/dist/ ./frontend/dist/
 COPY --chown=tenderforge:tenderforge alembic.ini .
 
 # Create persistent storage directories with proper ownership
