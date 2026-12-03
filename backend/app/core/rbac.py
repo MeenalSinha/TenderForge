@@ -231,6 +231,17 @@ def authenticate_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # Suspended members lose access immediately — membership row exists but status ≠ active
+    if getattr(membership, "status", "active") != "active":
+        logger.warning(
+            f"Authentication failed: User {user_id} membership in org {org_id} is suspended"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Organisation membership is suspended. Contact your administrator.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     # Resolve workspace IDs for this organization
     workspace_ids = [
         ws.id

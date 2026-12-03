@@ -152,13 +152,19 @@ def forgot_password(
     db: Session = Depends(get_db),
 ) -> ResponseEnvelope[ForgotPasswordResponse]:
     token = AuthService.request_password_reset(db, payload.email)
+
+    # SECURITY: Never expose plaintext reset tokens in production API responses.
+    # In development/test environments, the token may be included for local testing convenience.
+    # Production systems must deliver tokens through a verified secure channel (email/SMS).
+    include_token = settings.ENVIRONMENT.lower() in ("development", "dev", "local", "test", "testing")
+
     return ResponseEnvelope[ForgotPasswordResponse](
         success=True,
         status_code=status.HTTP_200_OK,
         message="If this email is registered, a password reset link has been dispatched.",
         data=ForgotPasswordResponse(
             message="Password reset instructions dispatched.",
-            reset_token=token,
+            reset_token=token if include_token else None,
         ),
         correlation_id=correlation_id_ctx.get(),
     )

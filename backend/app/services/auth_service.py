@@ -283,7 +283,7 @@ class AuthService:
 
     @staticmethod
     def reset_password(db: Session, token: str, new_password: str) -> bool:
-        """Validate single-use reset token and update password."""
+        """Validate single-use reset token, update password, and invalidate all existing sessions."""
         token_digest = hash_token(token)
         now = datetime.now(timezone.utc)
 
@@ -305,11 +305,27 @@ class AuthService:
         if not user:
             raise EntityNotFoundException("User not found.")
 
+        # Update password
         user.hashed_password = hash_password(new_password)
         user.updated_at = now
         token_record.is_used = True
+
+        # SECURITY: Invalidate all existing sessions to prevent session replay after password reset
+        active_sessions = db.execute(
+            select(UserSession).where(
+                UserSession.user_id == user.id,
+                UserSession.is_revoked.is_(False),
+            )
+        ).scalars().all()
+
+        for session in active_sessions:
+            session.is_revoked = True
+
         db.commit()
-        logger.info(f"Password successfully reset for user '{user.email}'")
+        logger.info(
+            f"Password successfully reset for user '{user.email}' "
+            f"and {len(active_sessions)} active session(s) invalidated"
+        )
         return True
 
     @staticmethod

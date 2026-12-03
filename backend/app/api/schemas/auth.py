@@ -49,7 +49,13 @@ class ForgotPasswordRequest(BaseModel):
 
 class ForgotPasswordResponse(BaseModel):
     message: str
-    reset_token: Optional[str] = None  # Included for dev/testing environment convenience
+    # SECURITY WARNING: reset_token is included ONLY in development/test environments.
+    # Production responses will always set this to None.
+    # Tokens must be delivered through verified secure channels, not API responses.
+    reset_token: Optional[str] = Field(
+        None,
+        description="Reset token (dev/test only - never exposed in production)",
+    )
 
 
 class ResetPasswordRequest(BaseModel):

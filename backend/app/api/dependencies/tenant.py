@@ -54,6 +54,13 @@ def resolve_organization(
             detail="Organization not found or access denied.",
         )
 
+    # Suspended members lose access immediately (DR-09)
+    if member.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found or access denied.",
+        )
+
     return organization_id
 
 
@@ -101,6 +108,13 @@ def resolve_workspace(
     )
 
     if not member:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workspace not found or access denied.",
+        )
+
+    # Suspended members lose access immediately (DR-09)
+    if member.status != "active":
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Workspace not found or access denied.",

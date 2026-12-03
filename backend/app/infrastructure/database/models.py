@@ -756,6 +756,7 @@ class OrganizationMember(Base):
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     role = Column(String(64), default="Author", nullable=False)  # Viewer, Author, Reviewer, Approver, Admin
+    status = Column(String(32), default="active", nullable=False)  # active, suspended
     invited_by = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
