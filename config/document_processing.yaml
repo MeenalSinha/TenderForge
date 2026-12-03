@@ -59,3 +59,11 @@ intelligence:
   confidence_threshold_warning: 0.60
   max_context_chunks_for_ai: 25
 
+ocr:
+  provider: "tesseract"
+  languages: "eng"
+  dpi: 200
+  min_confidence_warning: 0.65
+  max_pages_per_job: 100
+
+

@@ -140,3 +140,16 @@ def list_source_runs(
         ]
     }
 
+
+@router.get("/{source_id}/health")
+def get_source_health(
+    source_id: str,
+    db: Session = Depends(get_db),
+    _role: str = Depends(require_role(Role.VIEWER)),
+) -> Dict[str, Any]:
+    svc = OpportunityService()
+    try:
+        return svc.get_source_health(db=db, source_id=source_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+

@@ -42,7 +42,12 @@ def ensure_default_workspace(db: Session, workspace_id: Optional[str] = None) ->
     if existing_ws:
         return ws_id
 
-    # Create default organization if missing
+    if settings.ENVIRONMENT.lower() == "production":
+        raise ValueError(
+            f"Workspace '{ws_id}' not found. Automatic default-workspace creation is disabled in production."
+        )
+
+    # Create default organization if missing (non-production only)
     org_id = settings.default_organization_id
     existing_org = db.query(Organization).filter(Organization.id == org_id).first()
     if not existing_org:
@@ -81,6 +86,8 @@ class DocumentService:
         workspace_id: Optional[str] = None,
         category: str = "tender_notice",
         db: Session = None,
+        async_processing: bool = False,
+        idempotency_key: Optional[str] = None,
     ) -> Document:
         """Validate, persist binary, register metadata, and parse document."""
         if not file_bytes:
@@ -157,9 +164,94 @@ class DocumentService:
 
         logger.info(f"Registered document {doc.id} ({doc.original_filename})")
 
-        # 7. Execute Parsing and Segmentation
-        doc = self.processing_service.process_document(doc, db)
+        # 7. Execute Parsing and Segmentation (async job or synchronous)
+        if async_processing:
+            from backend.app.services.document_job_service import DocumentJobService
+
+            DocumentJobService.enqueue_job(
+                db=db,
+                document_id=doc.id,
+                idempotency_key=idempotency_key,
+            )
+            db.refresh(doc)
+        else:
+            doc = self.processing_service.process_document(doc, db)
         return doc
+
+    def upload_new_version(
+        self,
+        document_id: str,
+        file_bytes: bytes,
+        original_filename: str,
+        content_type: str,
+        db: Session,
+        async_processing: bool = False,
+    ) -> Document:
+        """Upload a new version of an existing document while preserving version history."""
+        if not file_bytes:
+            raise FileValidationException("Upload rejected: File is empty (0 bytes).")
+        if len(file_bytes) > settings.MAX_UPLOAD_SIZE_BYTES:
+            raise FileValidationException(
+                f"File size ({len(file_bytes)} bytes) exceeds configured ceiling ({settings.MAX_UPLOAD_SIZE_BYTES} bytes)."
+            )
+
+        clean_name = sanitize_filename(original_filename)
+        ext = Path(clean_name).suffix.lower()
+        if not ext or ext not in settings.allowed_extensions:
+            raise FileValidationException(
+                f"Extension '{ext}' is not supported. Allowed formats: {', '.join(settings.allowed_extensions)}"
+            )
+        if not verify_file_signature(file_bytes[:16], ext):
+            raise FileValidationException(
+                f"Binary header signature check failed for extension '{ext}'."
+            )
+
+        doc = self.get_document_by_id(document_id, db)
+        checksum = compute_sha256(file_bytes)
+        if doc.checksum_sha256 == checksum:
+            raise DuplicateDocumentError(
+                "Uploaded version has identical content checksum to the current version.",
+                details={"document_id": doc.id, "checksum": checksum},
+            )
+
+        storage_path, _ = self.storage.save(file_bytes, ext)
+        next_version = (doc.current_version or 1) + 1
+        doc.current_version = next_version
+        doc.original_filename = clean_name
+        doc.storage_path = storage_path
+        doc.mime_type = content_type or settings.mime_mappings.get(ext, "application/octet-stream")
+        doc.file_extension = ext
+        doc.file_size_bytes = len(file_bytes)
+        doc.checksum_sha256 = checksum
+        doc.processing_status = "pending"
+        doc.error_message = None
+
+        version = DocumentVersion(
+            document_id=doc.id,
+            version_number=next_version,
+            storage_path=storage_path,
+            checksum_sha256=checksum,
+        )
+        db.add(version)
+        db.commit()
+        db.refresh(doc)
+
+        if async_processing:
+            from backend.app.services.document_job_service import DocumentJobService
+
+            DocumentJobService.enqueue_job(db=db, document_id=doc.id)
+            db.refresh(doc)
+        else:
+            doc = self.processing_service.process_document(doc, db)
+        return doc
+
+    def list_versions(self, db: Session, document_id: str) -> List[DocumentVersion]:
+        return (
+            db.query(DocumentVersion)
+            .filter(DocumentVersion.document_id == document_id)
+            .order_by(DocumentVersion.version_number.desc())
+            .all()
+        )
 
     def register_document(
         self,

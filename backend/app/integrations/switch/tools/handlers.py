@@ -82,7 +82,12 @@ class ToolDispatcher:
         # 1. RBAC Guardrail check for agents
         if caller_type == "agent":
             # Human-only tools cannot be invoked by agents
-            if tool_name in ("record_human_decision",):
+            if tool_name in (
+                "record_human_decision",
+                "approve_proposal",
+                "submit_bid",
+                "authorize_financial_commitment",
+            ):
                 raise SecurityError(f"Agent '{caller_id}' is strictly forbidden from executing human governance tool '{tool_name}'.")
 
             if not agent_registry.is_tool_permitted(caller_id, tool_name):

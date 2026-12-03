@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import abc
 import ipaddress
+import socket
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
@@ -67,22 +68,57 @@ class BaseProcurementConnector(abc.ABC):
             raise ValueError("Insecure HTTP connections are prohibited. Use HTTPS.")
 
         hostname = (parsed.hostname or "").lower()
+        if not hostname:
+            raise ValueError("SSRF Security Violation: URL must contain a valid hostname.")
+
+        allowed_ports = self.security_config.get("allowed_ports", [80, 443])
+        if parsed.port is not None and parsed.port not in allowed_ports:
+            raise ValueError(
+                f"SSRF Security Violation: Port {parsed.port} is not in allowed ports {allowed_ports}."
+            )
+
         blocked_hosts = self.security_config.get(
             "blocked_hostnames",
-            ["localhost", "127.0.0.1", "0.0.0.0", "169.254.169.254", "metadata.google.internal"]
+            ["localhost", "127.0.0.1", "0.0.0.0", "169.254.169.254", "metadata.google.internal"],
         )
 
         if hostname in blocked_hosts:
             raise ValueError(f"SSRF Security Violation: Target hostname '{hostname}' is blocked.")
 
-        # Check for private IPv4 / IPv6 addresses
+        def _check_ip(ip_str: str) -> None:
+            ip = ipaddress.ip_address(ip_str)
+            if (
+                ip.is_private
+                or ip.is_loopback
+                or ip.is_link_local
+                or ip.is_multicast
+                or ip.is_reserved
+                or ip.is_unspecified
+            ):
+                raise ValueError(
+                    f"SSRF Security Violation: Private/internal IP '{ip_str}' is forbidden."
+                )
+
+        # Check for private IPv4 / IPv6 literal addresses
+        is_ip_literal = False
         try:
-            ip = ipaddress.ip_address(hostname)
-            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast:
-                raise ValueError(f"SSRF Security Violation: Direct private/internal IP '{hostname}' is forbidden.")
-        except ValueError:
-            # Hostname is a domain name, not an IP literal
-            pass
+            _check_ip(hostname)
+            is_ip_literal = True
+        except ValueError as exc:
+            if "SSRF Security Violation" in str(exc):
+                raise
+
+        # DNS resolution validation (prevents DNS rebinding / nip.io / localtest.me bypasses)
+        if not is_ip_literal and self.security_config.get("verify_dns", True):
+            try:
+                addr_info = socket.getaddrinfo(hostname, parsed.port or (443 if scheme == "https" else 80))
+                for entry in addr_info:
+                    resolved_ip = entry[4][0]
+                    _check_ip(resolved_ip)
+            except socket.gaierror:
+                # If DNS cannot resolve in an offline test environment, do not fail unless strict_dns is set
+                if self.security_config.get("strict_dns", False):
+                    raise ValueError(f"SSRF Security Violation: DNS resolution failed for '{hostname}'.") from None
 
     @abc.abstractmethod
     def validate_configuration(self) -> bool:

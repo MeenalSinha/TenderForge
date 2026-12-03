@@ -204,6 +204,7 @@ class RiskService:
         status: str,  # Open, In_Progress, Mitigated, Accepted
         mitigation_strategy: Optional[str] = None,
         owner: Optional[str] = None,
+        actor_type: str = "human",
         db: Optional[Session] = None,
     ) -> BidRisk:
         session = db or self.db
@@ -213,6 +214,11 @@ class RiskService:
         risk = session.query(BidRisk).filter(BidRisk.id == risk_id).first()
         if not risk:
             raise ValueError(f"BidRisk '{risk_id}' not found.")
+
+        if actor_type == "agent" and status in ("Accepted", "Mitigated") and risk.risk_level == "High":
+            raise ValueError(
+                "AI agents cannot independently accept or close High-severity risks; human review is required."
+            )
 
         risk.status = status
         if mitigation_strategy:

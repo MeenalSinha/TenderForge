@@ -13,9 +13,12 @@ from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.app.api.dependencies.tenant import resolve_tender
 from backend.app.core.config import settings
 from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.domain.agents.registry import agent_registry
+from backend.app.infrastructure.ai.gateway import ai_gateway
+from backend.app.infrastructure.ai.prompt_registry import prompt_registry
 from backend.app.infrastructure.database.session import get_db
 from backend.app.integrations.switch.agent_bridge import switch_bridge
 from backend.app.integrations.switch.room_manager import SwitchRoomManager
@@ -116,9 +119,11 @@ def execute_room_command(
     tender_id: str,
     payload: RoomCommandRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ):
     """Parse and execute a slash command typed into the Tender War Room."""
+    resolve_tender(db, principal, tender_id)
     result = switch_bridge.handle_slash_command(
         db=db,
         tender_id=tender_id,
@@ -133,9 +138,10 @@ def execute_room_command(
 def get_room_history(
     tender_id: str,
     db: Session = Depends(get_db),
-    _principal: Principal = Depends(authenticate_user),
+    principal: Principal = Depends(authenticate_user),
 ):
     """Retrieve the event and message history for the active Tender War Room."""
+    resolve_tender(db, principal, tender_id)
     room = room_manager.get_room_by_tender(db, tender_id)
     history = switch_bridge.get_room_history()
     return {
@@ -167,4 +173,27 @@ def list_agents(
             }
             for a in agents
         ]
+    }
+
+
+@router.get("/switch/ai-gateway/telemetry", status_code=http_status.HTTP_200_OK)
+def get_ai_gateway_telemetry(
+    _principal: Principal = Depends(authenticate_user),
+):
+    """Return Central AI Gateway health, circuit breaker states, and execution telemetry."""
+    return {"status": "success", "data": ai_gateway.get_telemetry()}
+
+
+@router.get("/switch/prompts", status_code=http_status.HTTP_200_OK)
+def list_prompt_templates(
+    _principal: Principal = Depends(authenticate_user),
+):
+    """List versioned prompt templates with SHA-256 content hashes."""
+    prompts = prompt_registry.list_prompts()
+    return {
+        "status": "success",
+        "prompts": [
+            {"name": p.name, "version_hash": p.version_hash, "path": p.path}
+            for p in prompts
+        ],
     }

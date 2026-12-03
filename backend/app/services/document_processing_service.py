@@ -5,11 +5,13 @@ Document Processing Service: Coordinates parsing, normalization, and segmentatio
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import Optional
 
 from sqlalchemy.orm import Session
 
 from backend.app.core.exceptions import ParserException
 from backend.app.core.logging import get_logger
+from backend.app.core.prompt_security import detect_prompt_injection
 from backend.app.domain.documents.segmentation import IntelligentSegmenter
 from backend.app.infrastructure.database.models import (
     Document,
@@ -29,15 +31,28 @@ class DocumentProcessingService:
         self.storage = get_storage_adapter()
         self.segmenter = IntelligentSegmenter()
 
-    def process_document(self, document: Document, db: Session) -> Document:
-        """Execute parsing and segmentation pipeline synchronously."""
-        job = ProcessingJob(
-            document_id=document.id,
-            stage="parsing_and_segmentation",
-            status="in_progress",
-            started_at=datetime.now(timezone.utc),
-        )
-        db.add(job)
+    def process_document(
+        self,
+        document: Document,
+        db: Session,
+        existing_job: Optional[ProcessingJob] = None,
+    ) -> Document:
+        """Execute parsing and segmentation pipeline."""
+        if existing_job is not None:
+            job = existing_job
+            job.status = "in_progress"
+            job.progress_percent = 10
+            job.started_at = datetime.now(timezone.utc)
+        else:
+            job = ProcessingJob(
+                document_id=document.id,
+                stage="parsing_and_segmentation",
+                status="in_progress",
+                progress_percent=10,
+                started_at=datetime.now(timezone.utc),
+            )
+            db.add(job)
+        document.processing_status = "parsing"
         db.commit()
 
         try:
@@ -52,15 +67,24 @@ class DocumentProcessingService:
             # 3. Parse content
             parsed_doc = parser.parse(file_bytes, document.original_filename)
             document.ocr_required = parsed_doc.ocr_required
+            job.progress_percent = 45
+            db.commit()
 
             # 4. Segment content into chunks
             segments = self.segmenter.segment_parsed_document(parsed_doc)
+            job.progress_percent = 75
+            db.commit()
 
             # 5. Persist extracted chunks
             # Clean old chunks if re-processing
             db.query(ExtractedContent).filter(ExtractedContent.document_id == document.id).delete()
 
+            injection_flags = 0
             for seg in segments:
+                inj = detect_prompt_injection(seg.content)
+                if inj["flagged"]:
+                    injection_flags += 1
+                is_table = seg.content.lstrip().startswith("[Table ") or seg.content.lstrip().startswith("[Sheet:")
                 db_chunk = ExtractedContent(
                     document_id=document.id,
                     chunk_index=seg.chunk_index,
@@ -68,7 +92,12 @@ class DocumentProcessingService:
                     start_char=seg.start_char,
                     end_char=seg.end_char,
                     section_title=seg.section_title,
+                    block_type="table" if is_table else "text",
                     content=seg.content,
+                    metadata_json={
+                        "prompt_injection": inj,
+                        "document_version": document.current_version,
+                    },
                 )
                 db.add(db_chunk)
 
@@ -76,12 +105,14 @@ class DocumentProcessingService:
             document.processing_status = "parsed"
             document.error_message = None
             job.status = "completed"
+            job.progress_percent = 100
             job.completed_at = datetime.now(timezone.utc)
             job.metadata_json = {
                 "total_pages": parsed_doc.total_pages,
                 "total_chunks": len(segments),
                 "warnings": parsed_doc.warnings,
                 "statistics": parsed_doc.statistics,
+                "prompt_injection_flags": injection_flags,
             }
 
             db.commit()

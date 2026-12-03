@@ -9,63 +9,27 @@ import {
 
 interface ProcurementSourcesViewProps {
   sources?: any[];
+  onSync?: (sourceId: string) => Promise<void> | void;
+  onConnect?: () => void;
 }
 
 export const ProcurementSourcesView: React.FC<ProcurementSourcesViewProps> = ({
   sources = [],
+  onSync,
+  onConnect,
 }) => {
   const [syncing, setSyncing] = useState<string | null>(null);
 
-  const defaultSources = [
-    {
-      id: 'src-1',
-      name: 'System for Award Management (SAM.gov)',
-      connector_type: 'US Federal API',
-      region: 'North America / Federal',
-      status: 'ACTIVE',
-      last_sync_at: '12m ago',
-      records_synced: 1420,
-      sync_interval_hours: 1,
-    },
-    {
-      id: 'src-2',
-      name: 'Tenders Electronic Daily (TED Europa)',
-      connector_type: 'EU TED XML Feed',
-      region: 'European Union',
-      status: 'ACTIVE',
-      last_sync_at: '45m ago',
-      records_synced: 890,
-      sync_interval_hours: 2,
-    },
-    {
-      id: 'src-3',
-      name: 'Government e-Marketplace (GeM)',
-      connector_type: 'GeM Portal Crawler',
-      region: 'Asia-Pacific / India',
-      status: 'ACTIVE',
-      last_sync_at: '1h ago',
-      records_synced: 640,
-      sync_interval_hours: 4,
-    },
-    {
-      id: 'src-4',
-      name: 'UK Find a Tender Service (FTS)',
-      connector_type: 'UK Cabinet Office API',
-      region: 'United Kingdom',
-      status: 'ACTIVE',
-      last_sync_at: '2h ago',
-      records_synced: 320,
-      sync_interval_hours: 4,
-    },
-  ];
+  const items = sources;
 
-  const items = sources.length > 0 ? sources : defaultSources;
-
-  const handleSync = (id: string) => {
+  const handleSync = async (id: string) => {
+    if (!onSync) return;
     setSyncing(id);
-    setTimeout(() => {
+    try {
+      await onSync(id);
+    } finally {
       setSyncing(null);
-    }, 1500);
+    }
   };
 
   return (
@@ -82,14 +46,23 @@ export const ProcurementSourcesView: React.FC<ProcurementSourcesViewProps> = ({
           </p>
         </div>
         <button
-          onClick={() => alert('Add Connector: Enter portal endpoint and API credentials.')}
+          onClick={() => onConnect?.()}
           className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-blue-900/30 transition"
         >
           <Plus className="w-3.5 h-3.5" /> Connect Portal Feed
         </button>
       </div>
 
-      {/* Sources Grid */}
+      {/* Empty State */}
+      {items.length === 0 ? (
+        <div className="p-8 bg-navy-850 border border-navy-700/60 rounded-2xl text-center space-y-2">
+          <p className="text-sm font-semibold text-white">No procurement sources configured</p>
+          <p className="text-xs text-slate-400">
+            Configure an OCDS, government portal, or manual import connector via the Procurement Sources API to begin ingesting opportunities.
+          </p>
+        </div>
+      ) : (
+      /* Sources Grid */
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {items.map((src: any) => (
           <div
@@ -131,6 +104,7 @@ export const ProcurementSourcesView: React.FC<ProcurementSourcesViewProps> = ({
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 };

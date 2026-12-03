@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.rbac import Role, require_role
+from backend.app.api.dependencies.tenant import resolve_bid_evaluation, resolve_tender
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.bid_decision_service import BidDecisionService
 
@@ -33,8 +34,11 @@ def evaluate_tender(
     tender_id: str,
     payload: EvaluateBidRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = BidDecisionService(db)
     try:
         eval_record = svc.evaluate_tender(
@@ -64,8 +68,11 @@ def evaluate_tender(
 def get_latest_bid_evaluation(
     tender_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = BidDecisionService(db)
     eval_record = svc.get_latest_evaluation(tender_id)
     if not eval_record:
@@ -94,8 +101,11 @@ def record_human_bid_decision(
     evaluation_id: str,
     payload: HumanDecisionRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.APPROVER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_bid_evaluation(db, principal, evaluation_id)
     svc = BidDecisionService(db)
     try:
         updated = svc.record_human_decision(

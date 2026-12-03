@@ -11,6 +11,11 @@ from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.app.api.dependencies.tenant import (
+    resolve_organization,
+    resolve_prooflink,
+    resolve_tender,
+)
 from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.models import EvidenceRequirementLink, TenderRequirement
 from backend.app.infrastructure.database.session import get_db
@@ -31,8 +36,11 @@ def match_tender_evidence(
     tender_id: str,
     organization_id: str = Query(...),
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ):
+    resolve_tender(db, principal, tender_id)
+    resolve_organization(db, principal, organization_id)
     links = prooflink_service.match_all_tender_requirements(
         db=db,
         tender_id=tender_id,
@@ -59,8 +67,9 @@ def match_tender_evidence(
 def list_tender_prooflinks(
     tender_id: str,
     db: Session = Depends(get_db),
-    _principal: Principal = Depends(authenticate_user),
+    principal: Principal = Depends(authenticate_user),
 ):
+    resolve_tender(db, principal, tender_id)
     requirements = db.query(TenderRequirement).filter(TenderRequirement.tender_id == tender_id).all()
     req_ids = [r.id for r in requirements]
 
@@ -91,8 +100,10 @@ def confirm_prooflink(
     link_id: str,
     payload: ProofLinkConfirmRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ):
+    resolve_prooflink(db, principal, link_id)
     link = prooflink_service.confirm_evidence_link(
         db=db,
         link_id=link_id,

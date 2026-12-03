@@ -43,8 +43,16 @@ def create_tender(
     payload: TenderCreateRequest,
     db: Session = Depends(get_db),
     service: TenderService = Depends(get_tndr_service),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> ResponseEnvelope[TenderResponse]:
+    target_ws = payload.workspace_id
+    if isinstance(principal, Principal):
+        if target_ws:
+            resolve_workspace(db, principal, target_ws)
+        elif principal.workspace_ids:
+            target_ws = principal.workspace_ids[0]
+
     tender = service.create_tender(
         title=payload.title,
         reference_number=payload.reference_number,
@@ -53,7 +61,7 @@ def create_tender(
         estimated_value=payload.estimated_value,
         currency=payload.currency,
         submission_deadline=payload.submission_deadline,
-        workspace_id=payload.workspace_id,
+        workspace_id=target_ws,
         document_ids=payload.document_ids,
         db=db,
     )
@@ -78,11 +86,18 @@ def list_tenders(
     workspace_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     service: TenderService = Depends(get_tndr_service),
-    _principal: Principal = Depends(authenticate_user),
+    principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[TenderListResponse]:
+    target_ws = workspace_id
+    if isinstance(principal, Principal):
+        if target_ws:
+            resolve_workspace(db, principal, target_ws)
+        elif principal.workspace_ids:
+            target_ws = principal.workspace_ids[0]
+
     tenders, total = service.list_tenders(
         db=db,
-        workspace_id=workspace_id,
+        workspace_id=target_ws,
         skip=skip,
         limit=limit,
     )

@@ -74,7 +74,8 @@ class Document(Base):
     file_size_bytes = Column(Integer, nullable=False)
     checksum_sha256 = Column(String(64), nullable=False, index=True)
     document_category = Column(String(64), default="tender_notice", nullable=False)
-    processing_status = Column(String(32), default="pending", nullable=False)  # pending, parsed, failed
+    processing_status = Column(String(32), default="pending", nullable=False)  # pending, queued, parsing, parsed, failed, cancelled
+    current_version = Column(Integer, default=1, nullable=False)
     parser_name = Column(String(64), nullable=True)
     parser_version = Column(String(32), nullable=True)
     ocr_required = Column(Boolean, default=False, nullable=False)
@@ -114,12 +115,16 @@ class ProcessingJob(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
     stage = Column(String(64), nullable=False)  # validation, parsing, normalization, segmentation, ai_extraction
-    status = Column(String(32), default="queued", nullable=False)  # queued, in_progress, completed, failed
+    status = Column(String(32), default="queued", nullable=False)  # queued, in_progress, completed, failed, cancelled
+    progress_percent = Column(Integer, default=0, nullable=False)
     retry_count = Column(Integer, default=0, nullable=False)
+    max_retries = Column(Integer, default=3, nullable=False)
+    idempotency_key = Column(String(128), nullable=True, index=True)
     error_message = Column(Text, nullable=True)
     metadata_json = Column(JSON, nullable=True)
     started_at = Column(DateTime, default=utcnow, nullable=False)
     completed_at = Column(DateTime, nullable=True)
+    cancelled_at = Column(DateTime, nullable=True)
 
     document = relationship("Document", back_populates="processing_jobs")
 
@@ -134,7 +139,9 @@ class ExtractedContent(Base):
     start_char = Column(Integer, nullable=True)
     end_char = Column(Integer, nullable=True)
     section_title = Column(String(255), nullable=True)
+    block_type = Column(String(32), default="text", nullable=False)
     content = Column(Text, nullable=False)
+    metadata_json = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
     document = relationship("Document", back_populates="extracted_contents")
@@ -1076,6 +1083,39 @@ class KnowledgeAssetVersion(Base):
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
     asset = relationship("KnowledgeAsset", back_populates="versions")
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    workspace_id = Column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    category = Column(String(64), default="workflow", nullable=False)
+    severity = Column(String(32), default="info", nullable=False)
+    title = Column(String(255), nullable=False)
+    message = Column(Text, nullable=False)
+    is_read = Column(Boolean, default=False, nullable=False)
+    read_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+
+
+class HumanTask(Base):
+    __tablename__ = "human_tasks"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    tender_id = Column(String(36), ForeignKey("tenders.id", ondelete="CASCADE"), nullable=True)
+    task_type = Column(String(64), nullable=False)  # approval, evidence_gap, amendment_review, risk_mitigation
+    title = Column(String(255), nullable=False)
+    description = Column(Text, nullable=True)
+    assigned_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String(32), default="pending", nullable=False)  # pending, in_progress, completed, escalated
+    due_at = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow, nullable=False)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
 

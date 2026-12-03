@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional, Type
 
+from backend.app.core.config import settings
 from backend.app.integrations.procurement.base_connector import BaseProcurementConnector
 from backend.app.integrations.procurement.manual_connector import ManualImportConnector
 from backend.app.integrations.procurement.mock_sandbox_connector import MockSandboxConnector
@@ -51,6 +52,10 @@ class ConnectorRegistry:
                 f"Unknown procurement connector type '{connector_type}' for source '{source_id}'. "
                 f"Available types: {available}. "
                 "Register a custom connector with ConnectorRegistry.register() or use one of the built-in types."
+            )
+        if connector_type == "mock_sandbox" and settings.ENVIRONMENT.lower() == "production":
+            raise ValueError(
+                "MockSandboxConnector is prohibited in production environments."
             )
         return connector_cls(source_id=source_id, config=config, security_config=security_config)
 

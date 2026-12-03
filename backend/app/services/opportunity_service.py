@@ -144,8 +144,47 @@ class OpportunityService:
                 )
 
                 if existing:
-                    # Update metadata or deadline if changed
-                    existing.submission_deadline = disc.submission_deadline or existing.submission_deadline
+                    # Detect and record cross-source / version discrepancies explicitly
+                    discrepancies = list((existing.raw_payload or {}).get("discrepancies", []))
+                    if (
+                        disc.submission_deadline
+                        and existing.submission_deadline
+                        and disc.submission_deadline != existing.submission_deadline
+                    ):
+                        discrepancies.append(
+                            {
+                                "field": "submission_deadline",
+                                "existing": existing.submission_deadline.isoformat(),
+                                "incoming": disc.submission_deadline.isoformat(),
+                                "source_id": source.id,
+                            }
+                        )
+                    if (
+                        disc.estimated_budget is not None
+                        and existing.estimated_budget is not None
+                        and float(disc.estimated_budget) != float(existing.estimated_budget)
+                    ):
+                        discrepancies.append(
+                            {
+                                "field": "estimated_budget",
+                                "existing": existing.estimated_budget,
+                                "incoming": disc.estimated_budget,
+                                "source_id": source.id,
+                            }
+                        )
+                    if disc.buyer_name and existing.buyer_name and disc.buyer_name != existing.buyer_name:
+                        discrepancies.append(
+                            {
+                                "field": "buyer_name",
+                                "existing": existing.buyer_name,
+                                "incoming": disc.buyer_name,
+                                "source_id": source.id,
+                            }
+                        )
+                    if discrepancies:
+                        payload_copy = dict(existing.raw_payload or {})
+                        payload_copy["discrepancies"] = discrepancies
+                        existing.raw_payload = payload_copy
                     existing.status = disc.status or existing.status
                     existing.updated_at = datetime.now(timezone.utc)
                     ingested_opportunities.append(existing)
@@ -196,6 +235,38 @@ class OpportunityService:
             db.commit()
             logger.error("Failed to sync procurement source %s: %s", source_id, exc)
             raise
+
+    def get_source_health(self, db: Session, source_id: str) -> Dict[str, Any]:
+        """Compute persisted connector health telemetry from ConnectorRun records."""
+        source = db.query(ProcurementSource).filter(ProcurementSource.id == source_id).first()
+        if not source:
+            raise ValueError(f"Procurement source '{source_id}' not found.")
+        runs = (
+            db.query(ConnectorRun)
+            .filter(ConnectorRun.source_id == source_id)
+            .order_by(ConnectorRun.started_at.desc())
+            .all()
+        )
+        last_success = next((r for r in runs if r.status == "completed"), None)
+        last_failure = next((r for r in runs if r.status == "failed"), None)
+        return {
+            "source_id": source.id,
+            "name": source.name,
+            "connector_type": source.connector_type,
+            "sync_status": source.sync_status,
+            "total_runs": len(runs),
+            "successful_runs": sum(1 for r in runs if r.status == "completed"),
+            "failed_runs": sum(1 for r in runs if r.status == "failed"),
+            "total_discovered": sum(r.items_discovered for r in runs),
+            "total_ingested": sum(r.items_ingested for r in runs),
+            "last_successful_sync_at": (
+                last_success.completed_at.isoformat() if last_success and last_success.completed_at else None
+            ),
+            "last_failed_sync_at": (
+                last_failure.completed_at.isoformat() if last_failure and last_failure.completed_at else None
+            ),
+            "last_error": last_failure.error_message if last_failure else None,
+        }
 
     def list_opportunities(
         self,

@@ -70,10 +70,15 @@ class BidDecisionService:
             .order_by(ComplianceMatrix.created_at.desc())
             .first()
         )
+        from backend.app.infrastructure.database.models import Workspace
+
+        ws = session.query(Workspace).filter(Workspace.id == tender.workspace_id).first()
         org_profile = (
             session.query(OrganizationProfile)
-            .join(Tender, Tender.workspace_id == tender.workspace_id)
+            .filter(OrganizationProfile.organization_id == ws.organization_id)
             .first()
+            if ws
+            else None
         )
 
         dimensions_cfg = self.config.get("dimensions", {})

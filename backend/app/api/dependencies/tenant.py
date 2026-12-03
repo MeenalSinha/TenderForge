@@ -7,15 +7,44 @@ organization or workspace before granting access to tenant-scoped resources.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any, Union
+
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from backend.app.infrastructure.database.models import OrganizationMember, Workspace
+from backend.app.infrastructure.database.models import (
+    BidEvaluation,
+    BidRisk,
+    EvidenceRequirementLink,
+    FinancialProposal,
+    OrganizationMember,
+    Proposal,
+    ProposalOptimization,
+    Tender,
+    TenderRequirement,
+    Workspace,
+)
+
+if TYPE_CHECKING:
+    from backend.app.core.rbac import Principal
+
+
+def _extract_user_id(principal: Union["Principal", dict[str, Any]]) -> str:
+    if isinstance(principal, dict):
+        user_id = principal.get("user_id")
+    else:
+        user_id = getattr(principal, "user_id", None)
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
+    return str(user_id)
 
 
 def resolve_organization(
     db: Session,
-    principal: dict,
+    principal: Union["Principal", dict[str, Any]],
     organization_id: str,
 ) -> str:
     """Verify the principal is a member of the requested organization.
@@ -31,12 +60,7 @@ def resolve_organization(
     Raises:
         HTTPException 404 if not a member (never 403 to avoid existence leaks)
     """
-    user_id = principal.get("user_id")
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required.",
-        )
+    user_id = _extract_user_id(principal)
 
     # Query: is principal.user_id a member of organization_id?
     member = (
@@ -66,7 +90,7 @@ def resolve_organization(
 
 def resolve_workspace(
     db: Session,
-    principal: dict,
+    principal: Union["Principal", dict[str, Any]],
     workspace_id: str,
 ) -> str:
     """Verify the principal has access to the requested workspace.
@@ -82,12 +106,7 @@ def resolve_workspace(
     Raises:
         HTTPException 404 if not accessible
     """
-    user_id = principal.get("user_id")
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required.",
-        )
+    user_id = _extract_user_id(principal)
 
     # Workspace belongs to an organization; verify membership of that org
     workspace = db.query(Workspace).filter(Workspace.id == workspace_id).first()
@@ -121,3 +140,103 @@ def resolve_workspace(
         )
 
     return workspace_id
+
+
+def resolve_tender(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    tender_id: str,
+) -> Tender:
+    """Verify the principal has access to the tender's workspace."""
+    tender = db.query(Tender).filter(Tender.id == tender_id).first()
+    if not tender:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tender not found.")
+    resolve_workspace(db, principal, str(tender.workspace_id))
+    return tender
+
+
+def resolve_proposal(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    proposal_id: str,
+) -> Proposal:
+    """Verify the principal has access to the proposal's tender workspace."""
+    proposal = db.query(Proposal).filter(Proposal.id == proposal_id).first()
+    if not proposal:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Proposal not found.")
+    resolve_tender(db, principal, str(proposal.tender_id))
+    return proposal
+
+
+def resolve_financial_proposal(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    financial_proposal_id: str,
+) -> FinancialProposal:
+    """Verify the principal has access to the financial proposal's tender workspace."""
+    fp = db.query(FinancialProposal).filter(FinancialProposal.id == financial_proposal_id).first()
+    if not fp:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Financial proposal not found."
+        )
+    resolve_tender(db, principal, str(fp.tender_id))
+    return fp
+
+
+def resolve_risk(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    risk_id: str,
+) -> BidRisk:
+    """Verify the principal has access to the risk's tender workspace."""
+    risk = db.query(BidRisk).filter(BidRisk.id == risk_id).first()
+    if not risk:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Risk not found.")
+    resolve_tender(db, principal, str(risk.tender_id))
+    return risk
+
+
+def resolve_prooflink(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    link_id: str,
+) -> EvidenceRequirementLink:
+    """Verify the principal has access to the ProofLink's tender workspace."""
+    link = db.query(EvidenceRequirementLink).filter(EvidenceRequirementLink.id == link_id).first()
+    if not link:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ProofLink not found.")
+    req = db.query(TenderRequirement).filter(TenderRequirement.id == link.requirement_id).first()
+    if not req:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ProofLink not found.")
+    resolve_tender(db, principal, str(req.tender_id))
+    return link
+
+
+def resolve_bid_evaluation(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    evaluation_id: str,
+) -> BidEvaluation:
+    """Verify the principal has access to the bid evaluation's tender workspace."""
+    ev = db.query(BidEvaluation).filter(BidEvaluation.id == evaluation_id).first()
+    if not ev:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Bid evaluation not found."
+        )
+    resolve_tender(db, principal, str(ev.tender_id))
+    return ev
+
+
+def resolve_optimization(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    optimization_id: str,
+) -> ProposalOptimization:
+    """Verify the principal has access to the optimization's proposal/tender workspace."""
+    opt = db.query(ProposalOptimization).filter(ProposalOptimization.id == optimization_id).first()
+    if not opt:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Optimization not found."
+        )
+    resolve_proposal(db, principal, str(opt.proposal_id))
+    return opt

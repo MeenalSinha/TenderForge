@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.rbac import Role, require_role
+from backend.app.api.dependencies.tenant import resolve_risk, resolve_tender
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.risk_service import RiskService
 
@@ -39,8 +40,11 @@ def list_risks(
     category: Optional[str] = None,
     risk_level: Optional[str] = None,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> List[Dict[str, Any]]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = RiskService(db)
     risks = svc.list_risks(tender_id, category=category, risk_level=risk_level)
     return [
@@ -70,8 +74,11 @@ def create_risk(
     tender_id: str,
     payload: CreateRiskRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = RiskService(db)
     try:
         r = svc.create_risk(
@@ -102,8 +109,11 @@ def create_risk(
 def harvest_risks(
     tender_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ) -> List[Dict[str, Any]]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = RiskService(db)
     try:
         harvested = svc.harvest_risks_for_tender(tender_id)
@@ -127,8 +137,11 @@ def update_risk(
     risk_id: str,
     payload: UpdateRiskStatusRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_risk(db, principal, risk_id)
     svc = RiskService(db)
     try:
         r = svc.update_risk_status(

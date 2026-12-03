@@ -62,6 +62,25 @@ class AmendmentService:
         if not tender:
             raise ValueError(f"Tender '{tender_id}' not found.")
 
+        existing = (
+            db.query(TenderAmendment)
+            .filter(
+                TenderAmendment.tender_id == tender_id,
+                TenderAmendment.amendment_number == amendment_number,
+            )
+            .first()
+        )
+        if existing:
+            return existing
+
+        reasons: List[str] = []
+        if deadline_changed:
+            reasons.append("Submission deadline modified")
+        if budget_changed:
+            reasons.append("Estimated budget modified")
+        if eligibility_changed:
+            reasons.append("Mandatory eligibility criteria modified")
+
         materiality = self.classify_materiality(
             changes=[c.get("description", "") for c in affected_clauses],
             deadline_changed=deadline_changed,
@@ -73,6 +92,7 @@ class AmendmentService:
             "affected_requirements": [],
             "affected_compliance_items": [],
             "affected_proposal_sections": [],
+            "materiality_reasons": reasons or [f"Classified as {materiality} based on clause keywords."],
             "approval_invalidated": False,
             "required_actions": [],
         }
@@ -98,15 +118,21 @@ class AmendmentService:
             matrix.summary = f"Flagged for reassessment due to Amendment {amendment_number}."
             downstream_impact["affected_compliance_items"].append(matrix.id)
 
-        # 3. Check and invalidate existing executive approvals if Critical
+        # 3. Check and invalidate existing executive approvals and approved proposals if Critical
         approval_invalidated = False
         if materiality == "critical":
+            from backend.app.infrastructure.database.models import Proposal
+
             existing_approvals = db.query(HumanApproval).filter(HumanApproval.tender_id == tender_id).all()
             for app in existing_approvals:
-                if app.decision == "Approved":
+                if app.decision in ("Approved", "approved"):
                     app.decision = "Changes Requested"
                     app.comments = f"Approval invalidated due to Critical Corrigendum {amendment_number}. Requires re-approval."
                     approval_invalidated = True
+
+            for prop in db.query(Proposal).filter(Proposal.tender_id == tender_id, Proposal.status == "approved").all():
+                prop.status = "drafting"
+                approval_invalidated = True
 
             downstream_impact["approval_invalidated"] = approval_invalidated
             downstream_impact["required_actions"].append("Executive re-approval required before proposal finalization.")
@@ -159,3 +185,23 @@ class AmendmentService:
             .order_by(TenderAmendment.created_at.desc())
             .all()
         )
+
+    def check_submission_gate(self, db: Session, tender_id: str) -> Dict[str, Any]:
+        """Block submission if any critical amendment lacks human acknowledgement."""
+        unacknowledged = (
+            db.query(TenderAmendment)
+            .filter(
+                TenderAmendment.tender_id == tender_id,
+                TenderAmendment.materiality == "critical",
+                TenderAmendment.acknowledged_by_user_id.is_(None),
+            )
+            .all()
+        )
+        return {
+            "tender_id": tender_id,
+            "ready_for_submission": len(unacknowledged) == 0,
+            "blocking_amendments": [
+                {"id": a.id, "amendment_number": a.amendment_number, "title": a.title}
+                for a in unacknowledged
+            ],
+        }

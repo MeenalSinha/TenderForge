@@ -9,7 +9,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.app.core.rbac import Role, require_role
+from backend.app.api.dependencies.tenant import resolve_financial_proposal, resolve_tender
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.models import FinancialProposal
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.financial_service import FinancialService
@@ -44,8 +45,11 @@ def create_financial_proposal(
     tender_id: str,
     payload: CreateFinancialProposalRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = FinancialService(db)
     try:
         fin_prop = svc.create_financial_proposal(
@@ -68,8 +72,11 @@ def create_financial_proposal(
 def get_financial_proposal(
     tender_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     prop = (
         db.query(FinancialProposal)
         .filter(FinancialProposal.tender_id == tender_id)
@@ -86,8 +93,11 @@ def add_line_item(
     proposal_id: str,
     payload: AddLineItemRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_financial_proposal(db, principal, proposal_id)
     svc = FinancialService(db)
     try:
         item = svc.add_line_item(
@@ -118,8 +128,11 @@ def add_line_item(
 def generate_scenarios(
     proposal_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ) -> List[Dict[str, Any]]:
+    if isinstance(principal, Principal):
+        resolve_financial_proposal(db, principal, proposal_id)
     svc = FinancialService(db)
     try:
         scenarios = svc.generate_scenarios(proposal_id)
@@ -143,8 +156,11 @@ def generate_scenarios(
 def export_excel(
     proposal_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ):
+    if isinstance(principal, Principal):
+        resolve_financial_proposal(db, principal, proposal_id)
     svc = FinancialService(db)
     try:
         path = svc.export_excel(proposal_id)

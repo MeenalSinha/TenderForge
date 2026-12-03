@@ -9,6 +9,7 @@ from fastapi import status as http_status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.app.api.dependencies.tenant import resolve_organization, resolve_tender
 from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.workflow_orchestrator import WorkflowOrchestrator
@@ -25,8 +26,10 @@ class WorkflowStepRequest(BaseModel):
 def get_workflow_state(
     tender_id: str,
     db: Session = Depends(get_db),
-    _principal: Principal = Depends(authenticate_user),
+    principal: Principal = Depends(authenticate_user),
 ):
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     state = workflow_orchestrator.get_or_create_workflow(db, tender_id)
     return {
         "status": "success",
@@ -43,8 +46,12 @@ def execute_workflow_step(
     tender_id: str,
     payload: WorkflowStepRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ):
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
+        resolve_organization(db, principal, payload.organization_id)
     result = workflow_orchestrator.execute_next_stage(
         db=db,
         tender_id=tender_id,

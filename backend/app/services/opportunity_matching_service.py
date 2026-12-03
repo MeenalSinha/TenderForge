@@ -278,3 +278,42 @@ class OpportunityMatchingService:
             q = q.filter(OpportunityMatch.recommendation_tier == tier)
 
         return q.order_by(OpportunityMatch.overall_match_score.desc()).offset(skip).limit(limit).all()
+
+    def compare_opportunities(
+        self,
+        db: Session,
+        organization_id: str,
+        opportunity_ids: List[str],
+    ) -> dict:
+        """Side-by-side comparison of evaluated opportunities for an organization."""
+        rows = []
+        for opp_id in opportunity_ids:
+            match = (
+                db.query(OpportunityMatch)
+                .filter(
+                    OpportunityMatch.opportunity_id == opp_id,
+                    OpportunityMatch.organization_id == organization_id,
+                )
+                .first()
+            )
+            if not match:
+                match = self.evaluate_opportunity(db, opp_id, organization_id)
+            opp = db.query(SourceOpportunity).filter(SourceOpportunity.id == opp_id).first()
+            gate_failures = (match.explainability_breakdown or {}).get("gate_failures", [])
+            gates_passed = len(gate_failures) == 0
+            rows.append(
+                {
+                    "opportunity_id": opp_id,
+                    "title": opp.title if opp else "",
+                    "buyer_name": opp.buyer_name if opp else "",
+                    "estimated_budget": opp.estimated_budget if opp else None,
+                    "submission_deadline": opp.submission_deadline.isoformat() if opp and opp.submission_deadline else None,
+                    "overall_score": match.overall_match_score,
+                    "recommendation": match.recommendation_tier,
+                    "mandatory_gates_passed": gates_passed,
+                    "dimension_scores": match.dimension_scores,
+                    "explainability": match.explainability_breakdown,
+                }
+            )
+        rows.sort(key=lambda r: (r["mandatory_gates_passed"], r["overall_score"]), reverse=True)
+        return {"organization_id": organization_id, "count": len(rows), "comparisons": rows}

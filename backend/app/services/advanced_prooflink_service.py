@@ -18,11 +18,14 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
+from backend.app.core.config import settings
 from backend.app.infrastructure.database.models import (
     ClaimLineage,
     CompanyEvidence,
     EvidenceContradiction,
+    HumanApproval,
     OrganizationProfile,
+    Proposal,
     utcnow,
 )
 
@@ -39,13 +42,20 @@ class AdvancedProofLinkService:
         self,
         organization_id: str,
         target_date: Optional[datetime] = None,
-        warning_window_days: int = 90,
+        warning_window_days: Optional[int] = None,
         db: Optional[Session] = None,
     ) -> Dict[str, Any]:
         """Audit all evidence records for expiration and approaching obsolescence."""
         session = db or self.db
         if not session:
             raise ValueError("Database session required.")
+
+        if warning_window_days is None:
+            warning_window_days = int(
+                getattr(settings, "_app_yaml", {})
+                .get("evidence", {})
+                .get("freshness_warning_days", 90)
+            )
 
         ref_date = target_date or datetime.now(timezone.utc)
         if ref_date.tzinfo is None:
@@ -81,9 +91,15 @@ class AdvancedProofLinkService:
                 if exp_date < ref_date:
                     item_info["status"] = "EXPIRED"
                     expired_items.append(item_info)
-                    # Automatically update status in DB if not already flagged
+                    # Automatically update status in DB if not already flagged and invalidate downstream claims
                     if ev.status != "expired":
                         ev.status = "expired"
+                        session.flush()
+                        self.invalidate_on_evidence_change(
+                            evidence_id=ev.id,
+                            reason=f"Evidence '{ev.title}' expired on {exp_date.isoformat()}.",
+                            db=session,
+                        )
                 elif exp_date <= warning_threshold:
                     days_remaining = (exp_date - ref_date).days
                     item_info["status"] = "EXPIRING_SOON"
@@ -389,10 +405,29 @@ class AdvancedProofLinkService:
         )
 
         invalidated_count = len(affected_lineages)
+        affected_proposal_ids = set()
         for lin in affected_lineages:
             lin.approval_status = "invalidated"
             lin.review_status = "unreviewed"
             lin.updated_at = utcnow()
+            if lin.proposal_id:
+                affected_proposal_ids.add(lin.proposal_id)
+
+        for prop_id in affected_proposal_ids:
+            prop = session.query(Proposal).filter(Proposal.id == prop_id).first()
+            if prop and prop.status == "approved":
+                prop.status = "draft"
+            approvals = (
+                session.query(HumanApproval)
+                .filter(
+                    HumanApproval.proposal_id == prop_id,
+                    HumanApproval.decision.in_(["approved", "Approved"]),
+                )
+                .all()
+            )
+            for app in approvals:
+                app.decision = "invalidated"
+                app.comments = f"{app.comments or ''} [Invalidated: {reason}]".strip()
 
         session.commit()
         logger.warning(

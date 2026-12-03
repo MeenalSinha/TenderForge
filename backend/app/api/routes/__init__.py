@@ -13,6 +13,7 @@ from backend.app.api.routes.invitations import router as invitations_router
 from backend.app.api.routes.knowledge import router as knowledge_router
 from backend.app.api.routes.market import router as market_router
 from backend.app.api.routes.monitoring import router as monitoring_router
+from backend.app.api.routes.notifications import router as notifications_router
 from backend.app.api.routes.opportunities import router as opportunities_router
 from backend.app.api.routes.optimizations import router as optimizations_router
 from backend.app.api.routes.organizations import router as organizations_router
@@ -51,4 +52,5 @@ __all__ = [
     "bid_outcomes_router",
     "knowledge_router",
     "invitations_router",
+    "notifications_router",
 ]

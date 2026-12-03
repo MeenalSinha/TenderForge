@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.app.core.rbac import Role, require_role
+from backend.app.api.dependencies.tenant import resolve_tender
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.deadline_service import DeadlineService
 
@@ -30,8 +31,11 @@ class CreateDeadlineRequest(BaseModel):
 def list_deadlines(
     tender_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> List[Dict[str, Any]]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = DeadlineService(db)
     items = svc.list_deadlines(tender_id)
     return [
@@ -55,8 +59,11 @@ def create_deadline(
     tender_id: str,
     payload: CreateDeadlineRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = DeadlineService(db)
     try:
         dl = svc.create_deadline(

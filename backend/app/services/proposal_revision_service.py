@@ -287,3 +287,59 @@ class ProposalRevisionService:
             passed,
         )
         return quality_check
+
+    def analyze_requirement_coverage(
+        self,
+        proposal_id: str,
+        db: Optional[Session] = None,
+    ) -> Dict[str, Any]:
+        """Map tender requirements against proposal sections and ClaimLineage records."""
+        from backend.app.infrastructure.database.models import ClaimLineage, TenderRequirement
+
+        session = db or self.db
+        if not session:
+            raise ValueError("Database session required.")
+
+        proposal = session.query(Proposal).filter(Proposal.id == proposal_id).first()
+        if not proposal:
+            raise ValueError(f"Proposal '{proposal_id}' not found.")
+
+        reqs = (
+            session.query(TenderRequirement)
+            .filter(TenderRequirement.tender_id == proposal.tender_id)
+            .all()
+        )
+        sections = (
+            session.query(ProposalSection)
+            .filter(ProposalSection.proposal_id == proposal_id)
+            .all()
+        )
+        lineages = (
+            session.query(ClaimLineage)
+            .filter(ClaimLineage.proposal_id == proposal_id)
+            .all()
+        )
+        lined_req_ids = {lin.requirement_id for lin in lineages if lin.requirement_id}
+        combined_text = "\n".join((s.content or "").lower() for s in sections)
+
+        covered = []
+        uncovered_mandatory = []
+        for req in reqs:
+            is_covered = req.id in lined_req_ids or any(
+                w in combined_text for w in (req.description or "").lower().split()[:3] if len(w) > 4
+            )
+            if is_covered:
+                covered.append(req.id)
+            elif req.classification == "mandatory":
+                uncovered_mandatory.append(
+                    {"id": req.id, "category": req.category, "description": req.description}
+                )
+
+        return {
+            "proposal_id": proposal_id,
+            "total_requirements": len(reqs),
+            "covered_count": len(covered),
+            "uncovered_mandatory_count": len(uncovered_mandatory),
+            "coverage_ratio": round(len(covered) / len(reqs), 4) if reqs else 1.0,
+            "uncovered_mandatory_requirements": uncovered_mandatory,
+        }

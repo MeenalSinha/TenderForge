@@ -189,3 +189,29 @@ def test_idor_cross_org_resources_return_404(client: TestClient, db_session: Ses
 
     assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}", headers=headers_a).status_code == 404
     assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/requirements", headers=headers_a).status_code == 404
+
+    # Extended IDOR checks across financial, risks, deadlines, compliance, bid-eval, prooflink, workflow, analytics, portfolio
+    assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/financial-proposal", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/risks", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/deadlines", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/compliance", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/bid-evaluation", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/prooflink", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/workflow", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/tenders/{data['tender_b'].id}/criteria", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/proposals/{data['proposal_b'].id}/optimizations", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/workspaces/{data['tender_b'].workspace_id}/analytics", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/workspaces/{data['tender_b'].workspace_id}/portfolio", headers=headers_a).status_code == 404
+    assert client.get(f"{API_PREFIX}/switch/rooms/{data['tender_b'].id}/history", headers=headers_a).status_code == 404
+
+
+def test_ensure_default_workspace_blocked_in_production(db_session: Session, monkeypatch):
+    """TD-22: Automatic default-workspace creation must fail in production."""
+    import pytest
+
+    from backend.app.core.config import settings
+    from backend.app.services.document_service import ensure_default_workspace
+
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    with pytest.raises(ValueError, match="disabled in production"):
+        ensure_default_workspace(db_session, workspace_id="nonexistent-prod-ws")

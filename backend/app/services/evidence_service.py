@@ -198,3 +198,85 @@ class EvidenceService:
 
     def get_evidence(self, db: Session, evidence_id: str) -> Optional[CompanyEvidence]:
         return db.query(CompanyEvidence).filter(CompanyEvidence.id == evidence_id).first()
+
+    def revoke_evidence(self, db: Session, evidence_id: str, reason: str) -> CompanyEvidence:
+        """Revoke an evidence record and invalidate downstream claims/approvals."""
+        ev = self.get_evidence(db, evidence_id)
+        if not ev:
+            raise EntityNotFoundError(f"Evidence '{evidence_id}' not found.")
+        ev.status = "revoked"
+        db.commit()
+        db.refresh(ev)
+
+        from backend.app.services.advanced_prooflink_service import AdvancedProofLinkService
+
+        AdvancedProofLinkService(db).invalidate_on_evidence_change(
+            evidence_id=ev.id,
+            reason=f"Evidence revoked: {reason}",
+            db=db,
+        )
+        return ev
+
+    def supersede_evidence(
+        self,
+        db: Session,
+        evidence_id: str,
+        replacement_evidence_id: str,
+        reason: str = "Superseded by newer evidence.",
+    ) -> CompanyEvidence:
+        """Mark an evidence record as superseded and invalidate downstream claims."""
+        ev = self.get_evidence(db, evidence_id)
+        replacement = self.get_evidence(db, replacement_evidence_id)
+        if not ev or not replacement:
+            raise EntityNotFoundError("Evidence or replacement evidence not found.")
+        if ev.organization_id != replacement.organization_id:
+            raise ValueError("Replacement evidence must belong to the same organization.")
+
+        ev.status = "superseded"
+        data = dict(ev.extracted_data or {})
+        data["superseded_by_id"] = replacement.id
+        ev.extracted_data = data
+        db.commit()
+        db.refresh(ev)
+
+        from backend.app.services.advanced_prooflink_service import AdvancedProofLinkService
+
+        AdvancedProofLinkService(db).invalidate_on_evidence_change(
+            evidence_id=ev.id,
+            reason=f"Evidence superseded by {replacement.id}: {reason}",
+            db=db,
+        )
+        return ev
+
+    def verify_evidence_integrity(self, db: Session, evidence_id: str) -> Dict[str, Any]:
+        """Verify stored content integrity (SHA-256) separately from issuer authenticity."""
+        ev = self.get_evidence(db, evidence_id)
+        if not ev:
+            raise EntityNotFoundError(f"Evidence '{evidence_id}' not found.")
+
+        content_integrity_verified = False
+        recorded_sha256: Optional[str] = None
+        if ev.document_id:
+            from backend.app.core.security import compute_sha256
+            from backend.app.infrastructure.database.models import Document
+
+            doc = db.query(Document).filter(Document.id == ev.document_id).first()
+            if doc:
+                recorded_sha256 = doc.checksum_sha256
+                try:
+                    raw = self.doc_service.storage.read(doc.storage_path)
+                    content_integrity_verified = compute_sha256(raw) == doc.checksum_sha256
+                except Exception:
+                    content_integrity_verified = False
+
+        source_authenticity = (
+            "issuer_metadata_recorded" if ev.issuer and ev.reference_number else "unverified_self_reported"
+        )
+        return {
+            "evidence_id": ev.id,
+            "status": ev.status,
+            "content_integrity_verified": content_integrity_verified,
+            "recorded_sha256": recorded_sha256,
+            "source_authenticity": source_authenticity,
+            "note": "Content integrity (SHA-256) proves stored bytes match the recorded digest; it does not verify issuer legitimacy.",
+        }

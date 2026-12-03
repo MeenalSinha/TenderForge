@@ -5,8 +5,10 @@ Ingests normalized public procurement releases and contract notices from OCDS-co
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
+from urllib.parse import urljoin
 
 import httpx
 
@@ -106,15 +108,23 @@ class OpenTenderApiConnector(BaseProcurementConnector):
             headers["Authorization"] = f"Bearer {auth_config['token']}"
 
         result = ConnectorSyncResult(source_id=self.source_id, status="completed")
-        params = {"limit": limit}
+        params: Dict[str, Any] = {"limit": limit}
         if since:
             params["updated_since"] = since.isoformat()
 
+        max_retries = int(self.config.get("max_retries", 2))
+        timeout_seconds = float(self.config.get("timeout_seconds", 15.0))
+        max_response_bytes = int(self.security_config.get("max_response_bytes", 10 * 1024 * 1024))
+
         try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.get(endpoint, headers=headers, params=params)
-                resp.raise_for_status()
-                data = resp.json()
+            data = await self._safe_get_json(
+                endpoint=str(endpoint),
+                headers=headers,
+                params=params,
+                timeout_seconds=timeout_seconds,
+                max_retries=max_retries,
+                max_response_bytes=max_response_bytes,
+            )
 
             releases = data.get("releases", [])
             for rel in releases[:limit]:
@@ -132,15 +142,68 @@ class OpenTenderApiConnector(BaseProcurementConnector):
 
         return result
 
+    async def _safe_get_json(
+        self,
+        endpoint: str,
+        headers: Dict[str, str],
+        params: Optional[Dict[str, Any]],
+        timeout_seconds: float,
+        max_retries: int,
+        max_response_bytes: int,
+        max_redirects: int = 3,
+    ) -> Dict[str, Any]:
+        """Execute an HTTP GET with SSRF redirect validation, bounded retries, 429 handling, and size limit."""
+        current_url = endpoint
+        for attempt in range(max_retries + 1):
+            async with httpx.AsyncClient(timeout=timeout_seconds, follow_redirects=False) as client:
+                redirects = 0
+                url = current_url
+                req_params = params
+                while True:
+                    self.validate_security(url)
+                    resp = await client.get(url, headers=headers, params=req_params)
+                    req_params = None  # Query params only on initial request
+                    if resp.status_code in (301, 302, 303, 307, 308):
+                        redirects += 1
+                        if redirects > max_redirects:
+                            raise ValueError(f"Exceeded max redirects ({max_redirects}).")
+                        location = resp.headers.get("location")
+                        if not location:
+                            raise ValueError("Redirect response missing Location header.")
+                        url = urljoin(url, location)
+                        self.validate_security(url)
+                        continue
+                    break
+
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    if attempt < max_retries:
+                        retry_after = resp.headers.get("retry-after")
+                        delay = float(retry_after) if retry_after and retry_after.isdigit() else (0.5 * (2**attempt))
+                        await asyncio.sleep(min(delay, 5.0))
+                        continue
+
+                resp.raise_for_status()
+                if len(resp.content) > max_response_bytes:
+                    raise ValueError(
+                        f"Response size ({len(resp.content)} bytes) exceeds max limit ({max_response_bytes} bytes)."
+                    )
+                return resp.json()
+
+        raise ValueError("Exhausted retries fetching OCDS endpoint.")
+
     async def fetch_details(self, external_id: str) -> Optional[DiscoveredOpportunity]:
         self.validate_configuration()
         endpoint = f"{self.config.get('endpoint_url')}/{external_id}"
         self.validate_security(endpoint)
         try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.get(endpoint)
-                resp.raise_for_status()
-                data = resp.json()
+            data = await self._safe_get_json(
+                endpoint=endpoint,
+                headers={"User-Agent": "TenderForge-OCDS-Client/1.0"},
+                params=None,
+                timeout_seconds=float(self.config.get("timeout_seconds", 15.0)),
+                max_retries=int(self.config.get("max_retries", 1)),
+                max_response_bytes=int(self.security_config.get("max_response_bytes", 10 * 1024 * 1024)),
+            )
             return self._normalize_ocds_release(data)
         except Exception:
             return None

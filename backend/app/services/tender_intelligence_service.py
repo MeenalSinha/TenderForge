@@ -16,6 +16,7 @@ from backend.app.core.exceptions import (
     TenderNotFoundError,
 )
 from backend.app.core.logging import get_logger
+from backend.app.core.prompt_security import wrap_untrusted_document
 from backend.app.infrastructure.ai.factory import get_ai_provider
 from backend.app.infrastructure.database.models import (
     ExtractedContent,
@@ -83,11 +84,13 @@ class TenderIntelligenceService:
                 "Linked documents have not yielded extractable text. Check document status or OCR requirement."
             )
 
-        combined_text = "\n\n".join(
-            [f"[Page {c.page_number or 1} - {c.section_title or 'Section'}]\n{c.content}" for c in chunks]
-        )
-
         primary_doc_id = doc_ids[0]
+        combined_text = wrap_untrusted_document(
+            "\n\n".join(
+                [f"[Page {c.page_number or 1} - {c.section_title or 'Section'}]\n{c.content}" for c in chunks]
+            ),
+            primary_doc_id,
+        )
 
         # 3. Check AI Provider Configuration
         if not settings.is_ai_configured:

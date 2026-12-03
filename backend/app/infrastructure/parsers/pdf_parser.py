@@ -9,6 +9,7 @@ from typing import List
 
 from backend.app.core.config import settings
 from backend.app.core.exceptions import ParserException
+from backend.app.infrastructure.ocr.registry import ocr_registry
 from backend.app.infrastructure.parsers.base import BaseParser, ParsedBlock, ParsedDocument
 
 
@@ -35,6 +36,12 @@ class PDFParser(BaseParser):
             doc = pymupdf.open(stream=content_bytes, filetype="pdf")
             total_pages = len(doc)
 
+            ocr_cfg = getattr(settings, "_doc_yaml", {}).get("ocr", {})
+            ocr_dpi = int(ocr_cfg.get("dpi", 200))
+            ocr_lang = str(ocr_cfg.get("languages", "eng"))
+            ocr_min_conf = float(ocr_cfg.get("min_confidence_warning", 0.65))
+            ocr_provider = ocr_registry.get_provider()
+
             current_offset = 0
             for page_idx in range(total_pages):
                 page_num = page_idx + 1
@@ -42,8 +49,42 @@ class PDFParser(BaseParser):
                 page_text = page.get_text("text") or ""
                 clean_text = page_text.strip()
                 char_count = len(clean_text)
-                total_chars += char_count
 
+                if char_count < settings.min_page_char_threshold and ocr_provider.is_available():
+                    pix = page.get_pixmap(dpi=ocr_dpi)
+                    ocr_res = ocr_provider.extract_page_text(
+                        pix.tobytes("png"), page_number=page_num, language=ocr_lang
+                    )
+                    warnings.extend(ocr_res.warnings)
+                    if ocr_res.text:
+                        clean_text = ocr_res.text
+                        char_count = len(clean_text)
+                        if ocr_res.confidence < ocr_min_conf:
+                            warnings.append(
+                                f"Page {page_num} OCR confidence ({ocr_res.confidence:.2f}) below threshold ({ocr_min_conf:.2f})."
+                            )
+                        lines = [ln.strip() for ln in clean_text.splitlines() if ln.strip()]
+                        blocks.append(
+                            ParsedBlock(
+                                page_number=page_num,
+                                block_type="ocr_page",
+                                text=clean_text,
+                                section_title=lines[0][:100] if lines else None,
+                                char_offset=current_offset,
+                                metadata={
+                                    "page_char_count": char_count,
+                                    "ocr_applied": True,
+                                    "ocr_provider": ocr_res.provider,
+                                    "ocr_confidence": ocr_res.confidence,
+                                },
+                            )
+                        )
+                        full_text_parts.append(clean_text)
+                        current_offset += len(clean_text) + 2
+                        total_chars += char_count
+                        continue
+
+                total_chars += char_count
                 if char_count == 0:
                     warnings.append(f"Page {page_num} contains no extractable text.")
                 else:
@@ -62,6 +103,33 @@ class PDFParser(BaseParser):
                     blocks.append(block)
                     full_text_parts.append(clean_text)
                     current_offset += len(clean_text) + 2  # newline separation
+
+                # Extract tables on page if supported by PyMuPDF
+                if hasattr(page, "find_tables"):
+                    try:
+                        table_finder = page.find_tables()
+                        for t_idx, table in enumerate(getattr(table_finder, "tables", [])):
+                            grid = table.extract() or []
+                            clean_grid = [
+                                [str(cell).strip() if cell is not None else "" for cell in row]
+                                for row in grid
+                            ]
+                            if clean_grid:
+                                table_text = "\n".join(" | ".join(r) for r in clean_grid)
+                                blocks.append(
+                                    ParsedBlock(
+                                        page_number=page_num,
+                                        block_type="table",
+                                        text=f"[Table {page_num}.{t_idx + 1}]\n{table_text}",
+                                        section_title=f"Page {page_num} Table {t_idx + 1}",
+                                        table_data=clean_grid,
+                                        char_offset=current_offset,
+                                        metadata={"table_index": t_idx, "rows": len(clean_grid)},
+                                    )
+                                )
+                                current_offset += len(table_text) + 2
+                    except Exception as table_err:
+                        warnings.append(f"Page {page_num} table extraction skipped: {table_err}")
 
             doc.close()
 

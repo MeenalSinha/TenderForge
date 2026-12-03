@@ -155,7 +155,11 @@ class FinancialService:
 
         qty_dec = to_decimal(quantity)
         rate_dec = to_decimal(unit_rate)
-        line_total_dec = qty_dec * rate_dec
+        if qty_dec <= Decimal("0.00"):
+            raise ValueError("Line item quantity must be strictly positive (> 0).")
+        if rate_dec < Decimal("0.00"):
+            raise ValueError("Line item unit_rate cannot be negative.")
+        line_total_dec = (qty_dec * rate_dec).quantize(TWOPLACES, rounding=ROUND_HALF_UP)
         tax_pct = str(tax_percent if tax_percent is not None else prop.tax_rate_percent)
 
         order_idx = len(prop.line_items)

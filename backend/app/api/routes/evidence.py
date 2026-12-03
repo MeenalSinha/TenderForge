@@ -186,3 +186,77 @@ def get_evidence_details(
             "tags": ev.tags,
         }
     }
+
+
+class EvidenceRevokeRequest(BaseModel):
+    reason: str
+
+
+class EvidenceSupersedeRequest(BaseModel):
+    replacement_evidence_id: str
+    reason: str = "Superseded by newer evidence."
+
+
+@router.post("/evidence/{evidence_id}/revoke", status_code=http_status.HTTP_200_OK)
+def revoke_evidence(
+    evidence_id: str,
+    payload: EvidenceRevokeRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.REVIEWER)),
+):
+    ev = evidence_service.get_evidence(db, evidence_id)
+    if not ev:
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Evidence not found.")
+    if isinstance(principal, Principal):
+        resolve_organization(db, principal.to_dict(), ev.organization_id)
+    updated = evidence_service.revoke_evidence(db, evidence_id, payload.reason)
+    return {"status": "success", "data": {"id": updated.id, "status": updated.status}}
+
+
+@router.post("/evidence/{evidence_id}/supersede", status_code=http_status.HTTP_200_OK)
+def supersede_evidence(
+    evidence_id: str,
+    payload: EvidenceSupersedeRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.REVIEWER)),
+):
+    ev = evidence_service.get_evidence(db, evidence_id)
+    if not ev:
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Evidence not found.")
+    if isinstance(principal, Principal):
+        resolve_organization(db, principal.to_dict(), ev.organization_id)
+    updated = evidence_service.supersede_evidence(
+        db, evidence_id, payload.replacement_evidence_id, payload.reason
+    )
+    return {"status": "success", "data": {"id": updated.id, "status": updated.status}}
+
+
+@router.get("/evidence/{evidence_id}/integrity", status_code=http_status.HTTP_200_OK)
+def get_evidence_integrity(
+    evidence_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+):
+    ev = evidence_service.get_evidence(db, evidence_id)
+    if not ev:
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Evidence not found.")
+    if isinstance(principal, Principal):
+        resolve_organization(db, principal.to_dict(), ev.organization_id)
+    return {"status": "success", "data": evidence_service.verify_evidence_integrity(db, evidence_id)}
+
+
+@router.post("/organizations/{organization_id}/evidence/audit-freshness", status_code=http_status.HTTP_200_OK)
+def audit_organization_evidence_freshness(
+    organization_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.REVIEWER)),
+):
+    if isinstance(principal, Principal):
+        resolve_organization(db, principal.to_dict(), organization_id)
+    from backend.app.services.advanced_prooflink_service import AdvancedProofLinkService
+
+    report = AdvancedProofLinkService(db).audit_evidence_freshness(organization_id, db=db)
+    return {"status": "success", "data": report}

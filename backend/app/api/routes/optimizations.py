@@ -8,7 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.app.core.rbac import Role, require_role
+from backend.app.api.dependencies.tenant import (
+    resolve_optimization,
+    resolve_proposal,
+    resolve_tender,
+)
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.evaluation_criteria_service import EvaluationCriteriaService
 from backend.app.services.proposal_optimization_service import ProposalOptimizationService
@@ -40,8 +45,11 @@ class CreateCriterionRequest(BaseModel):
 def list_criteria(
     tender_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> List[Dict[str, Any]]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = EvaluationCriteriaService(db)
     items = svc.list_criteria(tender_id)
     return [
@@ -64,8 +72,11 @@ def list_criteria(
 def extract_criteria(
     tender_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> List[Dict[str, Any]]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = EvaluationCriteriaService(db)
     try:
         items = svc.extract_evaluation_criteria(tender_id)
@@ -89,8 +100,11 @@ def extract_criteria(
 def analyze_and_optimize(
     proposal_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ) -> List[Dict[str, Any]]:
+    if isinstance(principal, Principal):
+        resolve_proposal(db, principal, proposal_id)
     svc = ProposalOptimizationService(db)
     try:
         opts = svc.analyze_and_optimize(proposal_id)
@@ -117,8 +131,11 @@ def analyze_and_optimize(
 def list_optimizations(
     proposal_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> List[Dict[str, Any]]:
+    if isinstance(principal, Principal):
+        resolve_proposal(db, principal, proposal_id)
     svc = ProposalOptimizationService(db)
     opts = svc.list_optimizations(proposal_id)
     return [
@@ -142,8 +159,11 @@ def list_optimizations(
 def apply_optimization(
     optimization_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_optimization(db, principal, optimization_id)
     svc = ProposalOptimizationService(db)
     try:
         o = svc.apply_optimization(optimization_id)
@@ -165,8 +185,11 @@ def update_section(
     section_number: str,
     payload: UpdateSectionRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_proposal(db, principal, proposal_id)
     svc = ProposalRevisionService(db)
     try:
         sec, invalidated = svc.update_section_with_invalidation(
@@ -193,8 +216,11 @@ def diff_revisions(
     v_old: int = Query(..., description="Earlier version number"),
     v_new: int = Query(..., description="Later version number"),
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_proposal(db, principal, proposal_id)
     svc = ProposalRevisionService(db)
     try:
         return svc.compare_revisions(proposal_id, v_old, v_new)
@@ -207,8 +233,11 @@ def validate_proposal_quality(
     proposal_id: str,
     checked_by: str = "QualityAuditor",
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_proposal(db, principal, proposal_id)
     svc = ProposalRevisionService(db)
     try:
         qc = svc.validate_proposal_quality(proposal_id, checked_by=checked_by)

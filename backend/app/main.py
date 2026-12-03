@@ -29,6 +29,7 @@ from backend.app.api.routes import (
     knowledge_router,
     market_router,
     monitoring_router,
+    notifications_router,
     opportunities_router,
     optimizations_router,
     organizations_router,
@@ -211,6 +212,7 @@ def create_app() -> FastAPI:
     app.include_router(market_router, prefix=settings.API_V1_PREFIX)
     app.include_router(bid_outcomes_router, prefix=settings.API_V1_PREFIX)
     app.include_router(knowledge_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(notifications_router, prefix=settings.API_V1_PREFIX)
 
     # 4. Optional Static Assets & SPA Routing for Enterprise Frontend
     dist_dir = Path("frontend/dist")

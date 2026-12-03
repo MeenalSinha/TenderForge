@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from fastapi import status as http_status
 from sqlalchemy.orm import Session
 
+from backend.app.api.dependencies.tenant import resolve_tender
 from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.compliance_service import ComplianceService
@@ -21,8 +22,10 @@ def evaluate_compliance(
     tender_id: str,
     evaluator: str = "ComplianceOfficer",
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ):
+    resolve_tender(db, principal, tender_id)
     matrix = compliance_service.evaluate_tender_compliance(
         db=db,
         tender_id=tender_id,
@@ -46,8 +49,9 @@ def evaluate_compliance(
 def get_compliance_matrix(
     tender_id: str,
     db: Session = Depends(get_db),
-    _principal: Principal = Depends(authenticate_user),
+    principal: Principal = Depends(authenticate_user),
 ):
+    resolve_tender(db, principal, tender_id)
     matrix = compliance_service.get_latest_matrix(db, tender_id)
     if not matrix:
         return {"status": "error", "message": f"No compliance matrix found for tender '{tender_id}'."}, 404
