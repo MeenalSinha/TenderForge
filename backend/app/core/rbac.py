@@ -12,13 +12,16 @@ Roles:
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional
+from typing import Dict, List, Optional
 
-from fastapi import Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.security_auth import decode_access_token
+from backend.app.infrastructure.database.session import get_db
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +49,37 @@ ROLE_PERMISSIONS = {
     Role.APPROVER: ["read", "write", "draft", "audit", "optimize", "approve"],
     Role.ADMIN: ["read", "write", "draft", "audit", "optimize", "approve", "admin"],
 }
+
+
+class Principal:
+    """Authenticated user principal with verified identity and memberships."""
+
+    def __init__(
+        self,
+        user_id: str,
+        email: str,
+        role: str,
+        org_id: str,
+        workspace_ids: List[str],
+        is_active: bool = True,
+    ):
+        self.user_id = user_id
+        self.email = email
+        self.role = role
+        self.org_id = org_id
+        self.workspace_ids = workspace_ids
+        self.is_active = is_active
+
+    def to_dict(self) -> Dict[str, any]:
+        """Convert principal to dictionary for backward compatibility."""
+        return {
+            "user_id": self.user_id,
+            "email": self.email,
+            "role": self.role,
+            "org_id": self.org_id,
+            "workspace_ids": self.workspace_ids,
+            "is_active": self.is_active,
+        }
 
 
 def verify_role_permission(
@@ -95,21 +129,146 @@ def get_current_user_claims(
     }
 
 
-def require_role(required_role: Role):
-    """FastAPI dependency to enforce minimum role authorization via verified JWT Bearer token."""
-    def dependency(
-        authorization: Optional[str] = Header(None),
-    ) -> str:
-        if not settings.rbac_config.get("enabled", True):
-            return "Admin"
+def authenticate_user(
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+) -> Principal:
+    """Authenticate user via JWT, verify session validity and user status.
 
-        claims = get_current_user_claims(authorization)
-        role_str = claims.get("role", "Viewer")
+    This is the default-deny authentication dependency for all protected routes.
+
+    Validates:
+    - JWT signature, expiry, and algorithm
+    - Session exists and is not revoked
+    - Session has not expired
+    - User exists and is active (not suspended)
+
+    Returns:
+        Principal object with user identity and workspace memberships
+
+    Raises:
+        HTTPException 401 for authentication failures
+    """
+    # Step 1: Decode and verify JWT
+    claims = get_current_user_claims(authorization)
+    user_id = claims.get("user_id")
+
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token: missing user identifier.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Step 2: Load User record and verify active status
+    from backend.app.infrastructure.database.models import User, UserSession, Workspace
+
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        logger.warning(f"Authentication failed: User {user_id} not found")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token: user not found.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not user.is_active:
+        logger.warning(f"Authentication failed: User {user_id} is suspended/inactive")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account suspended. Contact your administrator.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Step 3: Verify session validity (token must correspond to an active session)
+    # Extract the actual token for hash lookup
+    token = authorization.split(" ", 1)[1].strip()
+    from backend.app.core.security_auth import hash_token
+    token_hash = hash_token(token)
+
+    now = datetime.now(timezone.utc)
+    session = (
+        db.query(UserSession)
+        .filter(
+            UserSession.user_id == user_id,
+            UserSession.token_hash == token_hash,
+            UserSession.is_revoked == False,  # noqa: E712
+            UserSession.expires_at > now,
+        )
+        .first()
+    )
+
+    if not session:
+        logger.warning(f"Authentication failed: No valid session for user {user_id}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired session. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Step 4: Resolve workspace memberships via organization membership
+    from backend.app.infrastructure.database.models import OrganizationMember
+
+    org_id = claims.get("org_id", settings.default_organization_id)
+
+    # Verify user is a member of the claimed organization
+    membership = (
+        db.query(OrganizationMember)
+        .filter(
+            OrganizationMember.user_id == user_id,
+            OrganizationMember.organization_id == org_id,
+        )
+        .first()
+    )
+
+    if not membership:
+        logger.warning(
+            f"Authentication failed: User {user_id} not a member of org {org_id}"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid organization membership.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # Resolve workspace IDs for this organization
+    workspace_ids = [
+        ws.id
+        for ws in db.query(Workspace)
+        .filter(Workspace.organization_id == org_id)
+        .all()
+    ]
+
+    logger.info(
+        f"Authenticated user {user_id} ({user.email}) for org {org_id} "
+        f"with {len(workspace_ids)} workspaces"
+    )
+
+    return Principal(
+        user_id=user.id,
+        email=user.email,
+        role=membership.role,  # Use role from org membership, not JWT claim
+        org_id=org_id,
+        workspace_ids=workspace_ids,
+        is_active=user.is_active,
+    )
+
+
+def require_role(required_role: Role):
+    """FastAPI dependency to enforce minimum role authorization via verified JWT Bearer token.
+
+    This dependency should be used in addition to authenticate_user for endpoints
+    that require specific role levels.
+    """
+    def dependency(
+        principal: Principal = Depends(authenticate_user),
+    ) -> str:
+        role_str = principal.role
 
         if not verify_role_permission(role_str, required_role):
             logger.warning(
                 "Access denied: User '%s' with role '%s' requires '%s'",
-                claims.get("user_id"),
+                principal.user_id,
                 role_str,
                 required_role.value,
             )

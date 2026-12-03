@@ -9,6 +9,7 @@ from backend.app.api.routes.documents import router as documents_router
 from backend.app.api.routes.evidence import router as evidence_router
 from backend.app.api.routes.financial import router as financial_router
 from backend.app.api.routes.health import router as health_router
+from backend.app.api.routes.invitations import router as invitations_router
 from backend.app.api.routes.knowledge import router as knowledge_router
 from backend.app.api.routes.market import router as market_router
 from backend.app.api.routes.monitoring import router as monitoring_router
@@ -49,4 +50,5 @@ __all__ = [
     "market_router",
     "bid_outcomes_router",
     "knowledge_router",
+    "invitations_router",
 ]

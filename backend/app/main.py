@@ -25,6 +25,7 @@ from backend.app.api.routes import (
     evidence_router,
     financial_router,
     health_router,
+    invitations_router,
     knowledge_router,
     market_router,
     monitoring_router,
@@ -188,6 +189,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router, prefix=settings.API_V1_PREFIX)
     app.include_router(organizations_router, prefix=settings.API_V1_PREFIX)
+    app.include_router(invitations_router, prefix=settings.API_V1_PREFIX)
     app.include_router(documents_router, prefix=settings.API_V1_PREFIX)
     app.include_router(tenders_router, prefix=settings.API_V1_PREFIX)
     app.include_router(evidence_router, prefix=settings.API_V1_PREFIX)

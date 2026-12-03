@@ -790,9 +790,38 @@ class UserSession(Base):
     user_agent = Column(String(255), nullable=True)
     expires_at = Column(DateTime, nullable=False)
     is_revoked = Column(Boolean, default=False, nullable=False)
+    last_seen_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
 
     user = relationship("User", back_populates="sessions")
+
+
+class Invitation(Base):
+    """Organisation invitation — single-use, time-limited, stored as token digest (DR-11)."""
+
+    __tablename__ = "invitations"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    email = Column(String(255), nullable=False)
+    role = Column(String(64), nullable=False)
+    token_digest = Column(String(64), nullable=False, unique=True)
+    invited_by = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    accepted_at = Column(DateTime(timezone=True), nullable=True)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+    organization = relationship("Organization")
+    inviter = relationship("User", foreign_keys=[invited_by])
+
+    __table_args__ = (
+        Index("ix_invitations_org_email", "organization_id", "email"),
+        Index("ix_invitations_token_digest", "token_digest", unique=True),
+    )
 
 
 # ==============================================================================

@@ -65,6 +65,11 @@ class AuthenticationException(TenderForgeException):
     code = "AUTHENTICATION_ERROR"
 
 
+class RateLimitException(TenderForgeException):
+    status_code = 429
+    code = "RATE_LIMIT_EXCEEDED"
+
+
 class AuthorizationException(TenderForgeException):
     status_code = 403
     code = "AUTHORIZATION_ERROR"
