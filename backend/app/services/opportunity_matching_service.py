@@ -38,6 +38,8 @@ class OpportunityMatchingService:
         opp = db.query(SourceOpportunity).filter(SourceOpportunity.id == opportunity_id).first()
         if not opp:
             raise ValueError(f"Source opportunity '{opportunity_id}' not found.")
+        if opp.organization_id != organization_id:
+            raise ValueError("Source opportunity does not belong to the specified organization.")
 
         profile = db.query(OrganizationProfile).filter(OrganizationProfile.organization_id == organization_id).first()
         evidence_items = db.query(CompanyEvidence).filter(CompanyEvidence.organization_id == organization_id).all()

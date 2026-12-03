@@ -26,7 +26,7 @@ prooflink_service = ProofLinkService()
 
 
 class ProofLinkConfirmRequest(BaseModel):
-    user_id: str
+    user_id: Optional[str] = None
     status: str = ProofLinkStatus.HUMAN_CONFIRMED
     notes: Optional[str] = None
 
@@ -104,10 +104,11 @@ def confirm_prooflink(
     _role: str = Depends(require_role(Role.REVIEWER)),
 ):
     resolve_prooflink(db, principal, link_id)
+    actor_user_id = principal.user_id if isinstance(principal, Principal) else (payload.user_id or "reviewer")
     link = prooflink_service.confirm_evidence_link(
         db=db,
         link_id=link_id,
-        user_id=payload.user_id,
+        user_id=actor_user_id,
         status=payload.status,
         notes=payload.notes,
     )

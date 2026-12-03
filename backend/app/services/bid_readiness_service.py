@@ -269,6 +269,7 @@ class BidReadinessService:
             db.query(HumanTask)
             .filter(
                 HumanTask.tender_id == tender_id,
+                HumanTask.organization_id == ws.organization_id,
                 HumanTask.status.in_(["pending", "in_progress", "escalated"]),
             )
             .all()

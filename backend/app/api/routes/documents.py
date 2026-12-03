@@ -141,11 +141,20 @@ def list_documents(
     workspace_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     service: DocumentService = Depends(get_doc_service),
-    _principal: Principal = Depends(authenticate_user),
+    principal: Principal = Depends(authenticate_user),
 ) -> ResponseEnvelope[DocumentListResponse]:
+    target_ws = workspace_id
+    if isinstance(principal, Principal):
+        if target_ws:
+            resolve_workspace(db, principal, target_ws)
+        elif principal.workspace_ids:
+            target_ws = principal.workspace_ids[0]
+        else:
+            raise HTTPException(status_code=400, detail="workspace_id is required.")
+
     docs, total = service.list_documents(
         db=db,
-        workspace_id=workspace_id,
+        workspace_id=target_ws,
         skip=skip,
         limit=limit,
         category=category,

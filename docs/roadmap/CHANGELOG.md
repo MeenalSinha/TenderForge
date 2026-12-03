@@ -46,3 +46,14 @@
   - Frontend: Wired `BidReadinessView.tsx` and `BidOutcomeWorkspaceView.tsx` into `Sidebar.tsx` and `App.tsx`.
 - **New Verification Results:** `168 passed in 29.41s` (`pytest tests -q`), `ruff check` 0 errors, `eslint` (`LINT=0`), `tsc --noEmit` (`TSC=0`), `vite build` (`BUILD=0`), Alembic `009` upgrade/downgrade/re-upgrade verified on SQLite.
 - **Remaining Blockers:** Live Docker, PostgreSQL, Tesseract OCR, and headless browser E2E (`BLOCKED` in sandbox).
+
+---
+
+## 2026-12-03 — Phases 4–14 Master System Audit
+- **Baseline Reproduced:** `168 passed` (`pytest tests -q`), `ruff check` 0 errors, frontend `eslint`/`tsc`/`vite build` clean.
+- **Additional Defects Fixed:**
+  - `AUD-04-001` (CRITICAL): `GET /api/v1/documents` tenant-scoped via `resolve_workspace` / `principal.workspace_ids[0]`.
+  - `AUD-06-001` (MEDIUM): `POST /api/v1/prooflink/{link_id}/confirm` bound to `principal.user_id`.
+  - `AUD-08-001` (MEDIUM): `OpportunityMatchingService.evaluate_opportunity()` enforces `opp.organization_id == organization_id`.
+  - `AUD-12-001` (LOW): `POST /api/v1/tasks` enforces `resolve_tender` on `tender_id`; `BidReadinessService` filters `HumanTask` by `organization_id`.
+- **New Verification Results:** `169 passed` (`pytest tests -q`), `ruff check` 0 errors, frontend `eslint` (`LINT=0`), `tsc --noEmit` (`TSC=0`), `vite build` (`BUILD=0`).

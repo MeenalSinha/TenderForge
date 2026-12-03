@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.app.api.dependencies.tenant import resolve_organization
+from backend.app.api.dependencies.tenant import resolve_organization, resolve_tender
 from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.models import HumanTask
 from backend.app.infrastructure.database.session import get_db
@@ -74,6 +74,8 @@ def create_human_task(
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
     resolve_organization(db, principal, principal.org_id)
+    if payload.tender_id:
+        resolve_tender(db, principal, payload.tender_id)
     task = HumanTaskService.create_task(
         db=db,
         organization_id=principal.org_id,
