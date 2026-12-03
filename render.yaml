@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: tenderforge
+    runtime: python
+    plan: free
+    buildCommand: >-
+      pip install --upgrade pip &&
+      pip install -r backend/requirements.txt &&
+      cd frontend && npm ci && npm run build
+    startCommand: >-
+      python -m alembic -c backend/alembic.ini upgrade head &&
+      python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: NODE_VERSION
+        value: "22.19.0"
+      - key: ENVIRONMENT
+        value: production
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: AI_PROVIDER
+        value: none
+      - key: AI_API_KEY
+        sync: false
+      - key: STORAGE_PROVIDER
+        value: local
+      - key: STORAGE_ROOT
+        value: ./storage
+      - key: STORAGE_LOCAL_PATH
+        value: ./storage
+      - key: TEMP_STORAGE_ROOT
+        value: ./temp_uploads

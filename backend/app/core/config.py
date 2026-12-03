@@ -113,6 +113,11 @@ class Settings(BaseSettings):
 
     def model_post_init(self, __context: Any) -> None:
         """Load external YAML files and verify critical paths."""
+        if self.DATABASE_URL.startswith("postgres://"):
+            self.DATABASE_URL = self.DATABASE_URL.replace("postgres://", "postgresql://", 1)
+        render_url = os.environ.get("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
+        if render_url and render_url not in self.CORS_ORIGINS:
+            self.CORS_ORIGINS = [*self.CORS_ORIGINS, render_url]
         self._load_yaml_configs()
         self._ensure_storage_directories()
         self._validate_production_secrets()
