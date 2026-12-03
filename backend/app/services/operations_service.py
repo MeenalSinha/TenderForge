@@ -4,19 +4,21 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sqlite3
+import os
 import tempfile
 import time
+import uuid
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-from sqlalchemy import text
-from sqlalchemy.orm import Session
+from sqlalchemy import create_engine, event, text
+from sqlalchemy.orm import Session, sessionmaker
 
 from backend.app.core.config import settings
 from backend.app.infrastructure.database.models import (
     BackupVerificationRecord,
+    Base,
     BidOutcomeRecord,
     BidPackage,
     BidReadinessAssessment,
@@ -26,6 +28,7 @@ from backend.app.infrastructure.database.models import (
     Document,
     GovernanceAuditEvent,
     GovernancePolicy,
+    Organization,
     ProcessingJob,
     ProcurementSource,
     Proposal,
@@ -129,10 +132,14 @@ class OperationsService:
     ) -> BackupVerificationRecord:
         backup_dir = Path(settings.STORAGE_LOCAL_PATH) / "backups" / organization_id
         backup_dir.mkdir(parents=True, exist_ok=True)
-        archive_path = backup_dir / f"backup_{int(time.time())}.zip"
+        unique_suffix = uuid.uuid4().hex[:8]
+        archive_path = backup_dir / f"backup_{int(time.time())}_{unique_suffix}.zip"
+        tmp_archive_path = backup_dir / f".backup_{int(time.time())}_{unique_suffix}.zip.tmp"
 
+        org = db.query(Organization).filter(Organization.id == organization_id).first()
         workspaces = db.query(Workspace).filter(Workspace.organization_id == organization_id).all()
         ws_ids = [w.id for w in workspaces]
+        documents = db.query(Document).filter(Document.workspace_id.in_(ws_ids)).all() if ws_ids else []
         tenders = db.query(Tender).filter(Tender.workspace_id.in_(ws_ids)).all() if ws_ids else []
         t_ids = [t.id for t in tenders]
         proposals = db.query(Proposal).filter(Proposal.tender_id.in_(t_ids)).all() if t_ids else []
@@ -145,16 +152,146 @@ class OperationsService:
         audit_events = db.query(GovernanceAuditEvent).filter(GovernanceAuditEvent.organization_id == organization_id).all()
 
         business_records = {
-            "workspaces": [{"id": w.id, "name": w.name} for w in workspaces],
-            "tenders": [{"id": t.id, "workspace_id": t.workspace_id, "title": t.title, "status": t.status} for t in tenders],
-            "proposals": [{"id": p.id, "tender_id": p.tender_id, "title": p.title, "version": p.current_version, "status": p.status} for p in proposals],
-            "evidence": [{"id": e.id, "title": e.title, "status": e.status} for e in evidences],
-            "readiness_assessments": [{"id": r.id, "tender_id": r.tender_id, "overall_status": r.overall_status} for r in readiness],
-            "bid_packages": [{"id": p.id, "tender_id": p.tender_id, "archive_sha256": p.archive_sha256, "status": p.status} for p in packages],
-            "bid_submissions": [{"id": s.id, "tender_id": s.tender_id, "amount": s.final_bid_amount, "currency": s.currency} for s in submissions],
-            "bid_outcomes": [{"id": o.id, "submission_id": o.submission_id, "outcome": o.outcome, "verification_status": o.verification_status} for o in outcomes],
-            "governance_policies": [{"id": p.id, "policy_name": p.policy_name, "version": p.version_number} for p in policies],
-            "governance_audit_events": [{"id": a.id, "action": a.action, "event_hash": a.event_hash} for a in audit_events],
+            "organizations": [{"id": org.id, "name": org.name, "slug": org.slug}] if org else [],
+            "workspaces": [
+                {"id": w.id, "organization_id": w.organization_id, "name": w.name, "description": w.description}
+                for w in workspaces
+            ],
+            "documents": [
+                {
+                    "id": d.id,
+                    "workspace_id": d.workspace_id,
+                    "original_filename": d.original_filename,
+                    "storage_path": d.storage_path,
+                    "mime_type": d.mime_type,
+                    "file_extension": d.file_extension,
+                    "file_size_bytes": d.file_size_bytes,
+                    "checksum_sha256": d.checksum_sha256,
+                    "document_category": d.document_category,
+                    "processing_status": d.processing_status,
+                    "current_version": d.current_version,
+                    "ocr_required": bool(d.ocr_required),
+                }
+                for d in documents
+            ],
+            "tenders": [
+                {
+                    "id": t.id,
+                    "workspace_id": t.workspace_id,
+                    "title": t.title,
+                    "reference_number": t.reference_number,
+                    "issuing_authority": t.issuing_authority,
+                    "procurement_category": t.procurement_category,
+                    "estimated_value": t.estimated_value,
+                    "currency": t.currency,
+                    "status": t.status,
+                }
+                for t in tenders
+            ],
+            "proposals": [
+                {
+                    "id": p.id,
+                    "tender_id": p.tender_id,
+                    "title": p.title,
+                    "current_version": p.current_version,
+                    "status": p.status,
+                }
+                for p in proposals
+            ],
+            "evidence": [
+                {
+                    "id": e.id,
+                    "organization_id": e.organization_id,
+                    "title": e.title,
+                    "evidence_type": e.evidence_type,
+                    "status": e.status,
+                }
+                for e in evidences
+            ],
+            "readiness_assessments": [
+                {
+                    "id": r.id,
+                    "tender_id": r.tender_id,
+                    "organization_id": r.organization_id,
+                    "proposal_id": r.proposal_id,
+                    "proposal_version": r.proposal_version,
+                    "policy_version": r.policy_version,
+                    "overall_status": r.overall_status,
+                    "is_superseded": bool(r.is_superseded),
+                }
+                for r in readiness
+            ],
+            "bid_packages": [
+                {
+                    "id": p.id,
+                    "tender_id": p.tender_id,
+                    "organization_id": p.organization_id,
+                    "proposal_id": p.proposal_id,
+                    "proposal_version": p.proposal_version,
+                    "package_version": p.package_version,
+                    "archive_path": p.archive_path,
+                    "archive_sha256": p.archive_sha256,
+                    "status": p.status,
+                }
+                for p in packages
+            ],
+            "bid_submissions": [
+                {
+                    "id": s.id,
+                    "tender_id": s.tender_id,
+                    "organization_id": s.organization_id,
+                    "package_id": s.package_id,
+                    "final_bid_amount": s.final_bid_amount,
+                    "currency": s.currency,
+                    "submitted_by_user_id": s.submitted_by_user_id,
+                    "submission_channel": s.submission_channel,
+                    "attested_by_user_id": s.attested_by_user_id,
+                }
+                for s in submissions
+            ],
+            "bid_outcomes": [
+                {
+                    "id": o.id,
+                    "submission_id": o.submission_id,
+                    "tender_id": o.tender_id,
+                    "organization_id": o.organization_id,
+                    "outcome": o.outcome,
+                    "currency": o.currency,
+                    "verification_status": o.verification_status,
+                    "recorded_by_user_id": o.recorded_by_user_id,
+                }
+                for o in outcomes
+            ],
+            "governance_policies": [
+                {
+                    "id": p.id,
+                    "organization_id": p.organization_id,
+                    "policy_name": p.policy_name,
+                    "version_number": p.version_number,
+                    "rules_json": p.rules_json,
+                    "is_active": bool(p.is_active),
+                    "changed_by_user_id": p.changed_by_user_id,
+                    "change_reason": p.change_reason,
+                }
+                for p in policies
+            ],
+            "governance_audit_events": [
+                {
+                    "id": a.id,
+                    "organization_id": a.organization_id,
+                    "actor_user_id": a.actor_user_id,
+                    "action": a.action,
+                    "resource_type": a.resource_type,
+                    "resource_id": a.resource_id,
+                    "before_values": a.before_values,
+                    "after_values": a.after_values,
+                    "correlation_id": a.correlation_id,
+                    "reason": a.reason,
+                    "prev_event_hash": a.prev_event_hash,
+                    "event_hash": a.event_hash,
+                }
+                for a in audit_events
+            ],
         }
         snapshot = payload_data or {
             "organization_id": organization_id,
@@ -164,50 +301,147 @@ class OperationsService:
             "records": business_records,
         }
         snapshot_bytes = json.dumps(snapshot, sort_keys=True, indent=2).encode("utf-8")
-        snapshot_sha = hashlib.sha256(snapshot_bytes).hexdigest()
+        checksums: Dict[str, str] = {"snapshot.json": hashlib.sha256(snapshot_bytes).hexdigest()}
 
-        with zipfile.ZipFile(str(archive_path), "w", zipfile.ZIP_DEFLATED) as zf:
+        with zipfile.ZipFile(str(tmp_archive_path), "w", zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("snapshot.json", snapshot_bytes)
-            zf.writestr("checksums.json", json.dumps({"snapshot.json": snapshot_sha}, sort_keys=True).encode("utf-8"))
+            for doc in documents:
+                src_path = Path(doc.storage_path)
+                if src_path.is_file():
+                    safe_name = Path(doc.original_filename).name
+                    arc_name = f"documents/{doc.id}/{safe_name}"
+                    file_bytes = src_path.read_bytes()
+                    checksums[arc_name] = hashlib.sha256(file_bytes).hexdigest()
+                    zf.writestr(arc_name, file_bytes)
+            zf.writestr("checksums.json", json.dumps(checksums, sort_keys=True, indent=2).encode("utf-8"))
 
+        os.replace(str(tmp_archive_path), str(archive_path))
         archive_bytes = archive_path.read_bytes()
         archive_sha = hashlib.sha256(archive_bytes).hexdigest()
 
-        # Isolated restore verification into TemporaryDirectory + isolated SQLite restore DB
+        # Isolated relational database + document-storage restoration verification
         restore_ok = False
         restore_notes = "Restore verification did not complete."
         with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = Path(tmpdir)
             with zipfile.ZipFile(str(archive_path), "r") as zf:
+                for member in zf.infolist():
+                    target = (tmp_root / member.filename).resolve()
+                    if not str(target).startswith(str(tmp_root.resolve())):
+                        raise ValueError(f"Unsafe ZIP member path '{member.filename}'.")
                 zf.extractall(tmpdir)
-            restored_snap = Path(tmpdir) / "snapshot.json"
-            restored_chk = Path(tmpdir) / "checksums.json"
+
+            restored_snap = tmp_root / "snapshot.json"
+            restored_chk = tmp_root / "checksums.json"
             if restored_snap.exists() and restored_chk.exists():
-                chk_map = json.loads(restored_chk.read_text(encoding="utf-8"))
-                actual_sha = hashlib.sha256(restored_snap.read_bytes()).hexdigest()
-                if actual_sha == chk_map.get("snapshot.json"):
+                chk_map: Dict[str, str] = json.loads(restored_chk.read_text(encoding="utf-8"))
+                checksum_ok = True
+                restored_files = 0
+                for rel_path, expected_sha in chk_map.items():
+                    candidate = (tmp_root / rel_path).resolve()
+                    if not candidate.exists() or hashlib.sha256(candidate.read_bytes()).hexdigest() != expected_sha:
+                        checksum_ok = False
+                        break
+                    if rel_path.startswith("documents/"):
+                        restored_files += 1
+
+                if checksum_ok:
                     parsed = json.loads(restored_snap.read_text(encoding="utf-8"))
-                    restore_db = Path(tmpdir) / "restore_verify.db"
-                    conn = sqlite3.connect(str(restore_db))
+                    records = parsed.get("records") or {}
+                    restore_db_path = tmp_root / "restore_verify.db"
+                    restore_engine = create_engine(
+                        f"sqlite:///{restore_db_path}",
+                        connect_args={"check_same_thread": False},
+                    )
+
+                    @event.listens_for(restore_engine, "connect")
+                    def _fk_on(dbapi_conn, _conn_rec):
+                        cur = dbapi_conn.cursor()
+                        cur.execute("PRAGMA foreign_keys=ON")
+                        cur.close()
+
+                    Base.metadata.create_all(bind=restore_engine)
+                    RestoreSession = sessionmaker(bind=restore_engine)
+                    rs = RestoreSession()
                     try:
-                        conn.execute("CREATE TABLE restored_summary (entity TEXT PRIMARY KEY, count INTEGER)")
-                        for entity, rows in (parsed.get("records") or {}).items():
-                            conn.execute("INSERT INTO restored_summary VALUES (?, ?)", (entity, len(rows)))
-                        conn.commit()
-                        total_restored = conn.execute("SELECT SUM(count) FROM restored_summary").fetchone()[0] or 0
+                        for row in records.get("organizations", []):
+                            rs.add(Organization(**row))
+                        rs.flush()
+                        for row in records.get("workspaces", []):
+                            rs.add(Workspace(**row))
+                        rs.flush()
+                        for row in records.get("documents", []):
+                            doc_row = dict(row)
+                            safe_name = Path(doc_row["original_filename"]).name
+                            restored_doc_file = tmp_root / "documents" / doc_row["id"] / safe_name
+                            if restored_doc_file.exists():
+                                doc_row["storage_path"] = str(restored_doc_file)
+                            rs.add(Document(**doc_row))
+                        for row in records.get("tenders", []):
+                            rs.add(Tender(**row))
+                        rs.flush()
+                        for row in records.get("proposals", []):
+                            rs.add(Proposal(**row))
+                        for row in records.get("evidence", []):
+                            rs.add(CompanyEvidence(**row))
+                        for row in records.get("readiness_assessments", []):
+                            rs.add(BidReadinessAssessment(**row))
+                        rs.flush()
+                        for row in records.get("bid_packages", []):
+                            rs.add(BidPackage(**row))
+                        rs.flush()
+                        for row in records.get("bid_submissions", []):
+                            rs.add(BidSubmissionRecord(**row))
+                        rs.flush()
+                        for row in records.get("bid_outcomes", []):
+                            rs.add(BidOutcomeRecord(**row))
+                        for row in records.get("governance_policies", []):
+                            rs.add(GovernancePolicy(**row))
+                        for row in records.get("governance_audit_events", []):
+                            rs.add(GovernanceAuditEvent(**row))
+                        rs.commit()
+
+                        restored_counts = {
+                            "organizations": rs.query(Organization).count(),
+                            "workspaces": rs.query(Workspace).count(),
+                            "documents": rs.query(Document).count(),
+                            "tenders": rs.query(Tender).count(),
+                            "proposals": rs.query(Proposal).count(),
+                            "evidence": rs.query(CompanyEvidence).count(),
+                            "readiness_assessments": rs.query(BidReadinessAssessment).count(),
+                            "bid_packages": rs.query(BidPackage).count(),
+                            "bid_submissions": rs.query(BidSubmissionRecord).count(),
+                            "bid_outcomes": rs.query(BidOutcomeRecord).count(),
+                            "governance_policies": rs.query(GovernancePolicy).count(),
+                            "governance_audit_events": rs.query(GovernanceAuditEvent).count(),
+                        }
+                        # Verify relational join integrity in restored DB
+                        joined_tenders = (
+                            rs.query(Tender)
+                            .join(Workspace, Tender.workspace_id == Workspace.id)
+                            .join(Organization, Workspace.organization_id == Organization.id)
+                            .count()
+                        )
                     finally:
-                        conn.close()
+                        rs.close()
+                        restore_engine.dispose()
+
+                    total_restored = sum(restored_counts.values())
                     expected_total = sum(parsed.get("record_counts", {}).values())
-                    if total_restored == expected_total:
+                    if total_restored == expected_total and joined_tenders == restored_counts["tenders"]:
                         restore_ok = True
-                        restore_notes = f"Extracted, verified SHA-256, and restored {total_restored} business record(s) into isolated SQLite DB."
+                        restore_notes = (
+                            f"Restored {total_restored} relational business record(s) across 12 tables (FK joins verified) "
+                            f"and {restored_files} document file(s) with SHA-256 verification into isolated SQLite DB."
+                        )
                     else:
-                        restore_notes = "Restored record count mismatch."
+                        restore_notes = "Restored relational record count or FK join mismatch."
                 else:
                     restore_notes = "Checksum mismatch during isolated restore verification."
 
         rec = BackupVerificationRecord(
             organization_id=organization_id,
-            backup_type="tenant_business_data_zip",
+            backup_type="tenant_relational_and_storage_zip",
             archive_path=archive_path.name,
             checksum_sha256=archive_sha,
             restore_verified=restore_ok,

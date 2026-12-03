@@ -215,6 +215,11 @@ class GovernanceService:
     ) -> RoleDelegation:
         if delegator_user_id == delegate_user_id:
             raise ValueError("Cannot delegate role to yourself.")
+        from backend.app.core.rbac import Role
+
+        valid_roles = {r.value for r in Role}
+        if delegated_role not in valid_roles:
+            raise ValueError(f"Invalid delegated_role '{delegated_role}'. Must be one of {sorted(valid_roles)}.")
         member = (
             db.query(OrganizationMember)
             .filter(

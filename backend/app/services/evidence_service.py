@@ -204,6 +204,9 @@ class EvidenceService:
         ev = self.get_evidence(db, evidence_id)
         if not ev:
             raise EntityNotFoundError(f"Evidence '{evidence_id}' not found.")
+        from backend.app.services.governance_service import GovernanceService
+
+        GovernanceService.assert_not_under_legal_hold(db, ev.organization_id, "company_evidence", ev.id)
         ev.status = "revoked"
         db.commit()
         db.refresh(ev)

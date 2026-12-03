@@ -268,6 +268,8 @@ class EnterpriseIntegrationService:
             raise EntityNotFoundError("Webhook subscription not found.")
         if not sub.is_active:
             raise SecurityError("Webhook subscription has been revoked.")
+        if sub.secret_hash and not hmac.compare_digest(self._hash_secret(signing_secret), sub.secret_hash):
+            raise SecurityError("Webhook signing_secret does not match subscription secret.")
 
         existing = (
             db.query(WebhookDelivery)
@@ -358,6 +360,8 @@ class EnterpriseIntegrationService:
         )
         if not sub or not sub.is_active:
             raise SecurityError("Webhook subscription is missing or revoked.")
+        if sub.secret_hash and not hmac.compare_digest(self._hash_secret(signing_secret), sub.secret_hash):
+            raise SecurityError("Webhook signing_secret does not match subscription secret.")
 
         # Re-validate destination URL at dispatch time to block DNS rebinding / SSRF
         self._validate_url(sub.target_url)

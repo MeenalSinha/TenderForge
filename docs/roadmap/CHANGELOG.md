@@ -1,4 +1,4 @@
-# TenderForge — Roadmap Changelog (Phases 4–12)
+# TenderForge — Roadmap Changelog (Phases 0–19)
 
 ## 2026-12-03 — Phase 0–3 Pre-Upgrade Gate
 - **Finding:** 11 route modules (`analytics`, `bid_decision`, `compliance`, `deadlines`, `financial`, `optimizations`, `portfolio`, `prooflink`, `risks`, `switch`, `workflow`) and `tenders.py` did not invoke `resolve_workspace` / `resolve_organization` on resource IDs (TD-10).
@@ -81,3 +81,19 @@
   - Phase 18: Scoped `get_operational_summary()` `ProcessingJob`/`ConnectorRun` counts by `organization_id`; upgraded `create_and_verify_backup()` to export real org business records and verify restoration into an isolated SQLite DB.
   - Phase 19: Upgraded `get_release_preflight(db)` with live DB `SELECT 1` and storage write probe; reconciled `docs/roadmap/README.md` & root `README.md`.
 - **Verification:** `173 passed` (`pytest tests -q`), `ruff check backend tests` (`0` errors), Vitest (`9/9`), `eslint` (`0`), `tsc --noEmit` (`0`), `vite build` clean.
+
+
+---
+
+## 2026-12-03 — Final Master Audit & Hardening (Phases 0–19)
+- **Finding (`FINAL-OPS-001` — CRITICAL):** `OperationsService.create_and_verify_backup()` used colliding 1-second `backup_{int(time.time())}.zip` filenames and only verified a `restored_summary` count table rather than restoring relational records and document files.
+  - **Fix:** Upgraded to unique `backup_{ts}_{uuid}.zip` with atomic `.tmp` replace, full 12-table relational export/restore into an isolated SQLite DB (`Base.metadata.create_all` + `PRAGMA foreign_keys=ON` + FK join verification), and real document file backup/restore with SHA-256 verification.
+- **Finding (`FINAL-UI-002` — HIGH):** `frontend/src/api/client.ts` returned raw JSON from Phases 15–19 endpoints directly without `{ success: true, data: ... }` normalization, causing `PortfolioIntelligenceView`, `EnterpriseIntegrationsView`, `GovernanceAdminView`, and `OperationalReadinessView` to treat 200 OK responses as failures.
+  - **Fix:** Normalized non-enveloped 2xx/error JSON responses in `apiRequest()`.
+- **Finding (`FINAL-SEC-001` — HIGH):** `RoleDelegation` did not validate `delegated_role` against `Role` values, and `authenticate_user()` did not resolve active non-revoked, non-expired delegations.
+  - **Fix:** Validated `delegated_role` in `GovernanceService.create_delegation()` and resolved active delegations in `rbac.py`.
+- **Finding (`FINAL-SEC-002` — MEDIUM):** `EvidenceService.revoke_evidence()` did not check `LegalHold`, and `EnterpriseIntegrationService.enqueue_webhook_delivery()` / `dispatch_webhook_delivery()` did not verify `signing_secret` against `sub.secret_hash`.
+  - **Fix:** Enforced `GovernanceService.assert_not_under_legal_hold` on evidence revocation and `hmac.compare_digest` on webhook `signing_secret`.
+- **Finding (`FINAL-UI-001` — HIGH):** Frontend Vitest suite lacked interactive DOM + API workflow tests for Phases 15–19.
+  - **Fix:** Added `frontend/src/components/views/Phases15_19.test.tsx` (4 interactive DOM tests); expanded Vitest to **13/13 passed** (`exit 0`).
+- **Verification Evidence:** `pytest tests -q` (**176 passed**, exit `0`), `ruff check backend tests` (0 errors), `eslint` (0 errors), `tsc --noEmit` (0 errors), `vitest run` (**13/13 passed**, exit `0`), `vite build` (exit `0`), Alembic `upgrade head` -> `downgrade 009` -> `upgrade head` (exit `0`), Docker backend image build & `/health` 200 OK, Playwright Chromium live E2E (`PAGE_ERRORS=0`, exit `0`).

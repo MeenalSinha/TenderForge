@@ -242,6 +242,37 @@ def authenticate_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # Resolve active non-revoked, non-expired RoleDelegation (Phase 17)
+    from backend.app.infrastructure.database.models import RoleDelegation
+
+    now_naive = now.replace(tzinfo=None)
+    effective_role = membership.role
+    try:
+        effective_level = ROLE_HIERARCHY.get(Role(effective_role), 1)
+    except ValueError:
+        effective_level = 1
+
+    active_delegations = (
+        db.query(RoleDelegation)
+        .filter(
+            RoleDelegation.organization_id == org_id,
+            RoleDelegation.delegate_user_id == user_id,
+            RoleDelegation.revoked_at.is_(None),
+            RoleDelegation.starts_at <= now_naive,
+            RoleDelegation.expires_at > now_naive,
+        )
+        .all()
+    )
+    for deleg in active_delegations:
+        try:
+            deleg_role_enum = Role(deleg.delegated_role)
+            deleg_level = ROLE_HIERARCHY.get(deleg_role_enum, 1)
+            if deleg_level > effective_level:
+                effective_role = deleg_role_enum.value
+                effective_level = deleg_level
+        except ValueError:
+            continue
+
     # Resolve workspace IDs for this organization
     workspace_ids = [
         ws.id
@@ -258,7 +289,7 @@ def authenticate_user(
     return Principal(
         user_id=user.id,
         email=user.email,
-        role=membership.role,  # Use role from org membership, not JWT claim
+        role=effective_role,  # Use role from org membership + active delegations, not JWT claim
         org_id=org_id,
         workspace_ids=workspace_ids,
         is_active=user.is_active,

@@ -39,7 +39,17 @@ export async function apiRequest<T = any>(
     }
 
     const json = await response.json();
-    return json;
+    if (json && typeof json === 'object' && 'success' in json) {
+      return json;
+    }
+    const isOk = response.ok || (response.status >= 200 && response.status < 300);
+    if (isOk) {
+      return { success: true, data: json };
+    }
+    return {
+      success: false,
+      message: (json && (json.detail || json.message)) || `Request failed (${response.status})`,
+    };
   } catch (error: any) {
     console.error(`API Error on ${endpoint}:`, error);
     return {
