@@ -14,3 +14,15 @@
 - **Severity:** MEDIUM.
 - **Fix:** Guarded `ensure_default_workspace` to raise `ValueError` when `settings.ENVIRONMENT.lower() == "production"`.
 - **Verification Evidence:** `test_ensure_default_workspace_blocked_in_production` in `tests/security/test_idor_isolation.py`.
+
+---
+
+## 2026-12-03 — Phases 4–12 Independent Audit & Hardening
+- **Finding (AUD-01):** 6 route modules (`procurement_sources`, `opportunities`, `monitoring`, `market`, `bid_outcomes`, `knowledge`) used `get_current_user_claims` without `resolve_*` tenant checks.
+- **Severity:** CRITICAL (Cross-tenant IDOR).
+- **Fix:** Wired `authenticate_user` + `resolve_organization`/`resolve_source`/`resolve_opportunity`/`resolve_tender`/`resolve_amendment`/`resolve_knowledge_asset`/`resolve_submission` across all 6 modules.
+- **Finding (AUD-02):** `TenderIntelligenceService.analyze_tender` bypassed `AIGateway`.
+- **Severity:** HIGH.
+- **Fix:** Routed extraction through `ai_gateway.extract_tender_intelligence()` with honest `model_used` reporting.
+- **Finding (AUD-03 / AUD-04):** Wired `recover_stale_jobs()` on startup, exposed `/opportunities/compare`, `/proposals/{id}/coverage`, `/tenders/{id}/submission-gate`, and enforced critical-amendment submission gate (HTTP 409) in `submit_bid`.
+- **Verification Evidence:** `tests/security/test_phases_4_12_audit_regression.py` (2/2 passed), full `pytest tests -q` (160 passed), `ruff check backend` (0 violations).

@@ -256,3 +256,19 @@ def validate_proposal_quality(
         }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+@router.get("/proposals/{proposal_id}/coverage")
+def get_proposal_requirement_coverage(
+    proposal_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.VIEWER)),
+) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_proposal(db, principal, proposal_id)
+    svc = ProposalRevisionService(db)
+    try:
+        return svc.analyze_requirement_coverage(proposal_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e

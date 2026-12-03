@@ -9,8 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import settings
-from backend.app.core.rbac import Role, get_current_user_claims, require_role
+from backend.app.api.dependencies.tenant import resolve_organization, resolve_source
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.models import ConnectorRun, ProcurementSource
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.opportunity_service import OpportunityService
@@ -32,10 +32,14 @@ class CreateSourceRequest(BaseModel):
 def create_source(
     payload: CreateSourceRequest,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    org_id = payload.organization_id or claims.get("org_id") or settings.default_organization_id
+    org_id = payload.organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     svc = OpportunityService()
     source = svc.get_or_create_source(
         db=db,
@@ -66,10 +70,14 @@ def create_source(
 def list_sources(
     organization_id: Optional[str] = None,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or claims.get("org_id") or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     sources = db.query(ProcurementSource).filter(ProcurementSource.organization_id == org_id).all()
     return {
         "count": len(sources),
@@ -95,8 +103,11 @@ async def sync_source(
     source_id: str,
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_source(db, principal, source_id)
     svc = OpportunityService()
     try:
         run, opportunities = await svc.sync_source(db=db, source_id=source_id, limit=limit)
@@ -116,8 +127,11 @@ async def sync_source(
 def list_source_runs(
     source_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_source(db, principal, source_id)
     runs = (
         db.query(ConnectorRun)
         .filter(ConnectorRun.source_id == source_id)
@@ -145,8 +159,11 @@ def list_source_runs(
 def get_source_health(
     source_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_source(db, principal, source_id)
     svc = OpportunityService()
     try:
         return svc.get_source_health(db=db, source_id=source_id)

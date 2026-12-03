@@ -17,7 +17,7 @@ from backend.app.core.exceptions import (
 )
 from backend.app.core.logging import get_logger
 from backend.app.core.prompt_security import wrap_untrusted_document
-from backend.app.infrastructure.ai.factory import get_ai_provider
+from backend.app.infrastructure.ai.gateway import ai_gateway
 from backend.app.infrastructure.database.models import (
     ExtractedContent,
     ExtractionResult,
@@ -122,14 +122,13 @@ class TenderIntelligenceService:
                 "requirements": [],
             }
 
-        # 4. Invoke Configured AI Provider
-        ai_provider = get_ai_provider()
+        # 4. Invoke Configured AI Provider via Central AI Gateway
         prompt_tmpl = self._load_prompt_template()
 
         tender.status = "analyzing"
         db.commit()
 
-        structured, raw_meta = await ai_provider.extract_intelligence(
+        structured, raw_meta = await ai_gateway.extract_tender_intelligence(
             document_text=combined_text,
             prompt_template=prompt_tmpl,
             parameters={},
@@ -170,8 +169,8 @@ class TenderIntelligenceService:
         # 8. Record Extraction Result
         result = ExtractionResult(
             tender_id=tender.id,
-            provider_id=ai_provider.provider_id,
-            model_id=ai_provider.model_id,
+            provider_id=str(raw_meta.get("provider_id", "unknown")),
+            model_id=str(raw_meta.get("model_used", "unknown")),
             prompt_version="tender_analysis_v1",
             raw_response=raw_meta,
             structured_data=structured.model_dump(),
@@ -189,8 +188,8 @@ class TenderIntelligenceService:
         return {
             "tender_id": tender.id,
             "analysis_status": "completed",
-            "provider": ai_provider.provider_id,
-            "model": ai_provider.model_id,
+            "provider": str(raw_meta.get("provider_id", "unknown")),
+            "model": str(raw_meta.get("model_used", "unknown")),
             "total_requirements": len(created_reqs),
             "requirements": [
                 {

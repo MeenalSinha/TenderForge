@@ -13,4 +13,4 @@
 | 9 | Proposal Engineering & Authoring 2.0 | **VERIFIED** | 151 backend | Requirement-to-section coverage analysis + approval invalidation |
 | 10 | Financial Intelligence & Risk Management 2.0 | **VERIFIED** | 155 backend | Decimal invariants, negative qty/rate guard, human-only high-risk acceptance |
 | 11 | Tender Amendment & Continuous Monitoring 2.0 | **VERIFIED** | 156 backend | Dedup, critical invalidation, submission gate |
-| 12 | Enterprise Workflow Governance & Collaboration 2.0 | **VERIFIED** | 158 backend + frontend build | Persistent notifications, HumanTasks + SLA, Toast (TD-24), ErrorBoundary (TD-25) |
+| 12 | Enterprise Workflow Governance & Collaboration 2.0 | **VERIFIED** | 160 backend + frontend build | Audited & hardened (AUD-01..04); all 160 backend tests pass |

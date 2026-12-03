@@ -6,12 +6,12 @@ Provides verified public contract award ingestion, macro-procurement analytics, 
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import settings
-from backend.app.core.rbac import Role, get_current_user_claims, require_role
+from backend.app.api.dependencies.tenant import resolve_organization
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.market_intelligence_service import MarketIntelligenceService
 
@@ -44,10 +44,14 @@ def record_award(
     payload: RecordAwardRequest,
     organization_id: Optional[str] = None,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or claims.get("org_id") or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     svc = MarketIntelligenceService()
     award = svc.record_public_award(
         db=db,
@@ -85,10 +89,14 @@ def list_awards(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or (claims.get("org_id") if isinstance(claims, dict) else None) or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     cat = category if isinstance(category, str) else None
     buyer = buyer_name if isinstance(buyer_name, str) else None
     winner = winning_bidder if isinstance(winning_bidder, str) else None
@@ -131,10 +139,14 @@ def list_awards(
 def get_market_trends(
     organization_id: Optional[str] = None,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or claims.get("org_id") or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     svc = MarketIntelligenceService()
     summary = svc.get_market_summary(db=db, organization_id=org_id)
     return summary
@@ -145,10 +157,14 @@ def upsert_competitor(
     payload: CompetitorProfileRequest,
     organization_id: Optional[str] = None,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or claims.get("org_id") or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     svc = MarketIntelligenceService()
     comp = svc.record_or_update_competitor(
         db=db,
@@ -180,10 +196,14 @@ def upsert_competitor(
 def list_competitors(
     organization_id: Optional[str] = None,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or claims.get("org_id") or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     svc = MarketIntelligenceService()
     competitors = svc.list_competitors(db=db, organization_id=org_id)
     return {

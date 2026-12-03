@@ -15,12 +15,17 @@ from sqlalchemy.orm import Session
 from backend.app.infrastructure.database.models import (
     BidEvaluation,
     BidRisk,
+    BidSubmissionRecord,
     EvidenceRequirementLink,
     FinancialProposal,
+    KnowledgeAsset,
     OrganizationMember,
+    ProcurementSource,
     Proposal,
     ProposalOptimization,
+    SourceOpportunity,
     Tender,
+    TenderAmendment,
     TenderRequirement,
     Workspace,
 )
@@ -240,3 +245,68 @@ def resolve_optimization(
         )
     resolve_proposal(db, principal, str(opt.proposal_id))
     return opt
+
+
+def resolve_source(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    source_id: str,
+) -> ProcurementSource:
+    """Verify the principal belongs to the procurement source's organization."""
+    src = db.query(ProcurementSource).filter(ProcurementSource.id == source_id).first()
+    if not src:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Procurement source not found.")
+    resolve_organization(db, principal, str(src.organization_id))
+    return src
+
+
+def resolve_opportunity(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    opportunity_id: str,
+) -> SourceOpportunity:
+    """Verify the principal belongs to the opportunity's organization."""
+    opp = db.query(SourceOpportunity).filter(SourceOpportunity.id == opportunity_id).first()
+    if not opp:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Opportunity not found.")
+    resolve_organization(db, principal, str(opp.organization_id))
+    return opp
+
+
+def resolve_amendment(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    amendment_id: str,
+) -> TenderAmendment:
+    """Verify the principal has access to the amendment's tender workspace."""
+    am = db.query(TenderAmendment).filter(TenderAmendment.id == amendment_id).first()
+    if not am:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Amendment not found.")
+    resolve_tender(db, principal, str(am.tender_id))
+    return am
+
+
+def resolve_knowledge_asset(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    asset_id: str,
+) -> KnowledgeAsset:
+    """Verify the principal belongs to the knowledge asset's organization."""
+    asset = db.query(KnowledgeAsset).filter(KnowledgeAsset.id == asset_id).first()
+    if not asset:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Knowledge asset not found.")
+    resolve_organization(db, principal, str(asset.organization_id))
+    return asset
+
+
+def resolve_submission(
+    db: Session,
+    principal: Union["Principal", dict[str, Any]],
+    submission_id: str,
+) -> BidSubmissionRecord:
+    """Verify the principal has access to the bid submission's tender workspace."""
+    sub = db.query(BidSubmissionRecord).filter(BidSubmissionRecord.id == submission_id).first()
+    if not sub:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bid submission not found.")
+    resolve_tender(db, principal, str(sub.tender_id))
+    return sub

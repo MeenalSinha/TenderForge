@@ -9,8 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import settings
-from backend.app.core.rbac import Role, get_current_user_claims, require_role
+from backend.app.api.dependencies.tenant import resolve_knowledge_asset, resolve_organization
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.knowledge_library_service import KnowledgeLibraryService
 
@@ -43,11 +43,15 @@ def create_asset(
     payload: CreateAssetRequest,
     organization_id: Optional[str] = None,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or claims.get("org_id") or settings.default_organization_id
-    user_id = claims.get("sub")
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
+    user_id = principal.user_id if isinstance(principal, Principal) else None
     svc = KnowledgeLibraryService()
     asset = svc.create_asset(
         db=db,
@@ -82,10 +86,14 @@ def list_assets(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or (claims.get("org_id") if isinstance(claims, dict) else None) or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     cat = category if isinstance(category, str) else None
     stat = review_status if isinstance(review_status, str) else None
     srch = search if isinstance(search, str) else None
@@ -127,8 +135,11 @@ def list_assets(
 def get_asset(
     asset_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_knowledge_asset(db, principal, asset_id)
     svc = KnowledgeLibraryService()
     asset = svc.get_asset(db, asset_id)
     if not asset:
@@ -161,10 +172,12 @@ def update_asset(
     asset_id: str,
     payload: UpdateAssetRequest,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    user_id = claims.get("sub")
+    if isinstance(principal, Principal):
+        resolve_knowledge_asset(db, principal, asset_id)
+    user_id = principal.user_id if isinstance(principal, Principal) else None
     svc = KnowledgeLibraryService()
     try:
         updated = svc.update_asset(
@@ -194,10 +207,12 @@ def update_asset(
 def approve_asset(
     asset_id: str,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.REVIEWER)),
 ) -> Dict[str, Any]:
-    user_id = claims.get("sub") or "reviewer"
+    if isinstance(principal, Principal):
+        resolve_knowledge_asset(db, principal, asset_id)
+    user_id = principal.user_id if isinstance(principal, Principal) else "reviewer"
     svc = KnowledgeLibraryService()
     try:
         approved = svc.approve_asset(db, asset_id, user_id)
@@ -217,8 +232,11 @@ def reuse_asset(
     asset_id: str,
     payload: ReuseAssetRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_knowledge_asset(db, principal, asset_id)
     svc = KnowledgeLibraryService()
     try:
         result = svc.use_asset(

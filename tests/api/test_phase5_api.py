@@ -83,14 +83,35 @@ def phase5_setup(db_session: Session):
     db_session.add(tender)
     db_session.commit()
 
+    from backend.app.core.rbac import Principal
+    from backend.app.infrastructure.database.models import OrganizationMember
+
+    db_session.add(
+        OrganizationMember(
+            organization_id=org.id,
+            user_id="usr-p5-admin",
+            role="Admin",
+            status="active",
+        )
+    )
+    db_session.commit()
+
     token = create_test_token(role="Admin", user_id="usr-p5-admin", org_id=org.id)
     claims = decode_access_token(token)
+    principal = Principal(
+        user_id="usr-p5-admin",
+        email="p5admin@test.local",
+        role="Admin",
+        org_id=org.id,
+        workspace_ids=[ws.id],
+        is_active=True,
+    )
 
-    return {"org": org, "ws": ws, "tender": tender, "claims": claims}
+    return {"org": org, "ws": ws, "tender": tender, "claims": claims, "principal": principal}
 
 
 def test_sources_api_lifecycle(db_session: Session, phase5_setup):
-    claims = phase5_setup["claims"]
+    claims = phase5_setup["principal"]
     org = phase5_setup["org"]
 
     # 1. Create source
@@ -99,17 +120,17 @@ def test_sources_api_lifecycle(db_session: Session, phase5_setup):
         connector_type="mock_sandbox",
         organization_id=org.id,
     )
-    res = create_source(payload=create_req, db=db_session, claims=claims, _role="Admin")
+    res = create_source(payload=create_req, db=db_session, principal=claims, _role="Admin")
     assert res["status"] == "success"
     source_id = res["source"]["id"]
 
     # 2. List sources
-    list_res = list_sources(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    list_res = list_sources(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert list_res["count"] >= 1
 
 
 def test_sources_sync_and_opportunities_api(db_session: Session, phase5_setup):
-    claims = phase5_setup["claims"]
+    claims = phase5_setup["principal"]
     org = phase5_setup["org"]
 
     # Register source
@@ -118,7 +139,7 @@ def test_sources_sync_and_opportunities_api(db_session: Session, phase5_setup):
         connector_type="mock_sandbox",
         organization_id=org.id,
     )
-    src_res = create_source(payload=create_req, db=db_session, claims=claims, _role="Admin")
+    src_res = create_source(payload=create_req, db=db_session, principal=claims, _role="Admin")
     source_id = src_res["source"]["id"]
 
     # Sync source
@@ -127,7 +148,7 @@ def test_sources_sync_and_opportunities_api(db_session: Session, phase5_setup):
     assert sync_res["items_discovered"] >= 1
 
     # List opportunities
-    opps_res = list_opportunities(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    opps_res = list_opportunities(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert opps_res["total"] >= 1
     opp = opps_res["opportunities"][0]
 
@@ -136,14 +157,14 @@ def test_sources_sync_and_opportunities_api(db_session: Session, phase5_setup):
         opportunity_id=opp["id"],
         organization_id=org.id,
         db=db_session,
-        claims=claims,
+        principal=claims,
         _role="Admin",
     )
     assert match_res["status"] == "success"
     assert "overall_match_score" in match_res["match"]
 
     # List recommendations
-    rec_res = list_recommendations(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    rec_res = list_recommendations(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert rec_res["count"] >= 1
 
     # Promote opportunity to tender
@@ -159,7 +180,7 @@ def test_sources_sync_and_opportunities_api(db_session: Session, phase5_setup):
 
 
 def test_monitoring_and_amendments_api(db_session: Session, phase5_setup):
-    claims = phase5_setup["claims"]
+    claims = phase5_setup["principal"]
     tender = phase5_setup["tender"]
 
     # 1. Subscribe monitoring
@@ -200,7 +221,7 @@ def test_monitoring_and_amendments_api(db_session: Session, phase5_setup):
 
 
 def test_market_and_competitor_api(db_session: Session, phase5_setup):
-    claims = phase5_setup["claims"]
+    claims = phase5_setup["principal"]
     org = phase5_setup["org"]
 
     # 1. Ingest verified public award
@@ -216,11 +237,11 @@ def test_market_and_competitor_api(db_session: Session, phase5_setup):
     assert award_res["status"] == "success"
 
     # 2. List awards
-    awards = list_awards(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    awards = list_awards(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert awards["total"] >= 1
 
     # 3. Market trends summary
-    trends = get_market_trends(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    trends = get_market_trends(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert trends["total_awards_observed"] >= 1
     assert trends["total_spend_observed"] >= 4500000.0
 
@@ -237,12 +258,12 @@ def test_market_and_competitor_api(db_session: Session, phase5_setup):
     assert comp_res["status"] == "success"
 
     # 5. List competitors
-    comp_list = list_competitors(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    comp_list = list_competitors(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert comp_list["count"] >= 1
 
 
 def test_bid_submissions_outcomes_and_learning_api(db_session: Session, phase5_setup):
-    claims = phase5_setup["claims"]
+    claims = phase5_setup["principal"]
     org = phase5_setup["org"]
     tender = phase5_setup["tender"]
 
@@ -258,7 +279,7 @@ def test_bid_submissions_outcomes_and_learning_api(db_session: Session, phase5_s
     sub_id = sub_res["submission"]["id"]
 
     # 2. List submissions
-    subs_list = list_submissions(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    subs_list = list_submissions(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert subs_list["count"] >= 1
 
     # 3. Record outcome
@@ -273,13 +294,13 @@ def test_bid_submissions_outcomes_and_learning_api(db_session: Session, phase5_s
     assert out_res["outcome"]["outcome"] == "won"
 
     # 4. Closed loop learning analytics
-    learning = get_bid_learning_analytics(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    learning = get_bid_learning_analytics(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert "total_recorded_outcomes" in learning
     assert "meets_statistical_threshold" in learning
 
 
 def test_knowledge_library_api(db_session: Session, phase5_setup):
-    claims = phase5_setup["claims"]
+    claims = phase5_setup["principal"]
     org = phase5_setup["org"]
 
     # 1. Create asset
@@ -314,5 +335,5 @@ def test_knowledge_library_api(db_session: Session, phase5_setup):
     assert reuse_res["result"]["times_reused"] == 1
 
     # 5. List assets
-    list_res = list_assets(organization_id=org.id, db=db_session, claims=claims, _role="Admin")
+    list_res = list_assets(organization_id=org.id, db=db_session, principal=claims, _role="Admin")
     assert list_res["total"] >= 1

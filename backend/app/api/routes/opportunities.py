@@ -3,14 +3,18 @@ Procurement Opportunities & Matching Engine API Routes.
 Provides opportunity discovery search, 9-dimension explainable matching, and workspace promotion.
 """
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import settings
-from backend.app.core.rbac import Role, get_current_user_claims, require_role
+from backend.app.api.dependencies.tenant import (
+    resolve_opportunity,
+    resolve_organization,
+    resolve_workspace,
+)
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.models import OpportunityMatch
 from backend.app.infrastructure.database.session import get_db
 from backend.app.services.opportunity_matching_service import OpportunityMatchingService
@@ -24,6 +28,11 @@ class PromoteOpportunityRequest(BaseModel):
     custom_title: Optional[str] = None
 
 
+class CompareOpportunitiesRequest(BaseModel):
+    opportunity_ids: List[str]
+    organization_id: Optional[str] = None
+
+
 @router.get("")
 def list_opportunities(
     organization_id: Optional[str] = None,
@@ -35,10 +44,14 @@ def list_opportunities(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or (claims.get("org_id") if isinstance(claims, dict) else None) or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     cat = category if isinstance(category, str) else None
     stat = status_filter if isinstance(status_filter, str) else None
     min_b = min_budget if isinstance(min_budget, (int, float)) else None
@@ -93,10 +106,14 @@ def list_recommendations(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=50),
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or (claims.get("org_id") if isinstance(claims, dict) else None) or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     ms = min_score if isinstance(min_score, (int, float)) else None
     tr = tier if isinstance(tier, str) else None
     skp = skip if isinstance(skip, int) else 0
@@ -132,12 +149,33 @@ def list_recommendations(
     }
 
 
+@router.post("/compare")
+def compare_opportunities(
+    payload: CompareOpportunitiesRequest,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.VIEWER)),
+) -> Dict[str, Any]:
+    org_id = payload.organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+        for opp_id in payload.opportunity_ids:
+            resolve_opportunity(db, principal, opp_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
+    svc = OpportunityMatchingService()
+    return svc.compare_opportunities(db=db, organization_id=org_id, opportunity_ids=payload.opportunity_ids)
+
+
 @router.get("/{opportunity_id}")
 def get_opportunity(
     opportunity_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_opportunity(db, principal, opportunity_id)
     svc = OpportunityService()
     opp = svc.get_opportunity(db, opportunity_id)
     if not opp:
@@ -182,10 +220,16 @@ def evaluate_opportunity_match(
     opportunity_id: str,
     organization_id: Optional[str] = None,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    org_id = organization_id or claims.get("org_id") or settings.default_organization_id
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal):
+        resolve_opportunity(db, principal, opportunity_id)
+        if org_id:
+            resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
     svc = OpportunityMatchingService()
     try:
         match_record = svc.evaluate_opportunity(
@@ -216,8 +260,13 @@ def promote_opportunity(
     opportunity_id: str,
     payload: PromoteOpportunityRequest,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_opportunity(db, principal, opportunity_id)
+        if payload.workspace_id:
+            resolve_workspace(db, principal, payload.workspace_id)
     svc = OpportunityService()
     try:
         tender = svc.promote_opportunity_to_tender(

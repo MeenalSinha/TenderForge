@@ -120,6 +120,22 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json",
     )
 
+    @app.on_event("startup")
+    def _recover_stale_document_jobs() -> None:
+        try:
+            from backend.app.infrastructure.database.session import SessionLocal
+            from backend.app.services.document_job_service import DocumentJobService
+
+            db = SessionLocal()
+            try:
+                recovered = DocumentJobService.recover_stale_jobs(db)
+                if recovered:
+                    logger.warning(f"Recovered {recovered} stale in_progress document job(s) on startup.")
+            finally:
+                db.close()
+        except Exception as exc:
+            logger.debug(f"Startup job recovery skipped: {exc}")
+
     # 1. Middlewares
     app.add_middleware(CorrelationIdMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)

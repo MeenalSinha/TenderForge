@@ -9,8 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import settings
-from backend.app.core.rbac import Role, get_current_user_claims, require_role
+from backend.app.api.dependencies.tenant import resolve_amendment, resolve_tender
+from backend.app.core.rbac import Principal, Role, authenticate_user, require_role
 from backend.app.infrastructure.database.models import (
     TenderMonitorSubscription,
 )
@@ -42,10 +42,12 @@ def subscribe_tender_monitoring(
     tender_id: str,
     payload: SubscribeMonitoringRequest,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    org_id = claims.get("org_id") or settings.default_organization_id
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
+    org_id = principal.org_id if isinstance(principal, Principal) else ""
     svc = TenderMonitoringService()
     sub = svc.create_subscription(
         db=db,
@@ -72,8 +74,11 @@ def subscribe_tender_monitoring(
 def list_snapshots(
     tender_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = TenderMonitoringService()
     snapshots = svc.list_snapshots(db, tender_id)
     return {
@@ -96,10 +101,12 @@ def capture_snapshot(
     tender_id: str,
     payload: CaptureSnapshotRequest,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    org_id = claims.get("org_id") or settings.default_organization_id
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
+    org_id = principal.org_id if isinstance(principal, Principal) else ""
     svc = TenderMonitoringService()
 
     # Ensure subscription exists
@@ -146,8 +153,11 @@ def capture_snapshot(
 def list_amendments(
     tender_id: str,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.VIEWER)),
 ) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
     svc = AmendmentService()
     amendments = svc.list_amendments(db, tender_id)
     return {
@@ -170,15 +180,29 @@ def list_amendments(
     }
 
 
+@router.get("/tenders/{tender_id}/submission-gate")
+def get_submission_gate(
+    tender_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.VIEWER)),
+) -> Dict[str, Any]:
+    if isinstance(principal, Principal):
+        resolve_tender(db, principal, tender_id)
+    return AmendmentService().check_submission_gate(db, tender_id)
+
+
 @router.post("/amendments/{amendment_id}/acknowledge")
 def acknowledge_amendment(
     amendment_id: str,
     payload: AcknowledgeAmendmentRequest,
     db: Session = Depends(get_db),
-    claims: Dict[str, Any] = Depends(get_current_user_claims),
+    principal: Principal = Depends(authenticate_user),
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
-    user_id = claims.get("sub") or "user-anon"
+    if isinstance(principal, Principal):
+        resolve_amendment(db, principal, amendment_id)
+    user_id = principal.user_id if isinstance(principal, Principal) else "user-anon"
     svc = AmendmentService()
     try:
         amendment = svc.acknowledge_amendment(
