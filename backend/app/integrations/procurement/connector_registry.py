@@ -1,5 +1,11 @@
 """
 Procurement Connector Registry and Factory.
+
+Design note — no silent fallback:
+  An unrecognised connector_type raises ValueError immediately.
+  Callers must specify an explicit type or use 'mock_sandbox' in test/demo environments.
+  Silently substituting a mock connector for an unknown production type would mask
+  configuration errors and produce misleading sync results.
 """
 
 from __future__ import annotations
@@ -35,8 +41,16 @@ class ConnectorRegistry:
     ) -> BaseProcurementConnector:
         connector_cls = cls._connectors.get(connector_type)
         if not connector_cls:
-            # Fallback to mock_sandbox if unrecognized or for offline testing
-            connector_cls = MockSandboxConnector
+            # Fail explicitly rather than silently degrading to a mock connector.
+            # This surfaces misconfigured procurement sources immediately instead of
+            # running a sync that produces synthetic data the operator cannot distinguish
+            # from real procurement data.
+            available = ", ".join(cls._connectors.keys())
+            raise ValueError(
+                f"Unknown procurement connector type '{connector_type}' for source '{source_id}'. "
+                f"Available types: {available}. "
+                "Register a custom connector with ConnectorRegistry.register() or use one of the built-in types."
+            )
         return connector_cls(source_id=source_id, config=config, security_config=security_config)
 
     @classmethod

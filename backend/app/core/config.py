@@ -9,6 +9,7 @@ from environment variables, .env files, and external YAML configurations.
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import yaml
@@ -28,6 +29,8 @@ class Settings(BaseSettings):
 
     # Core Application
     ENVIRONMENT: str = "development"
+    # Environments permitted to run without operator-supplied secrets.
+    _DEV_ENVIRONMENTS: tuple = ("development", "dev", "local", "test", "testing")
     APP_NAME: str = "TenderForge"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = False
@@ -42,10 +45,15 @@ class Settings(BaseSettings):
     ]
 
     # Authentication & Security
-    JWT_SECRET_KEY: str = "tenderforge-enterprise-secret-key-change-in-production-2026"
+    # No default is provided here — the application will refuse to start in production
+    # without a valid secret supplied through the environment.  Development environments
+    # fall back to a clearly-labelled insecure placeholder (see _validate_production_secrets).
+    JWT_SECRET_KEY: str = "__TENDERFORGE_JWT_SECRET_NOT_SET__"
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
-    BCRYPT_ROUNDS: int = 4  # Fast for dev & test suites, configurable to 12 in production
+    # Default is intentionally low for development speed; must be raised in production.
+    # Set to 12+ in production via environment: BCRYPT_ROUNDS=12
+    BCRYPT_ROUNDS: int = 4
     AUTH_RATE_LIMIT_PER_MINUTE: int = 30
 
     # Switch Room Integration
@@ -107,12 +115,22 @@ class Settings(BaseSettings):
 
     def _validate_production_secrets(self) -> None:
         """Enforce strict production secret policies."""
+        is_dev = self.ENVIRONMENT.lower() in ("development", "dev", "local", "test", "testing")
+
+        # Development convenience: derive a unique per-process secret when none is supplied.
+        # This keeps local workflows usable while guaranteeing that no real deployment
+        # ever shares a known, shipped secret value.
+        if is_dev and self.JWT_SECRET_KEY == "__TENDERFORGE_JWT_SECRET_NOT_SET__":
+            self.JWT_SECRET_KEY = "dev-only-" + secrets.token_urlsafe(48)
+
         if self.ENVIRONMENT.lower() == "production":
             insecure_defaults = [
+                "__TENDERFORGE_JWT_SECRET_NOT_SET__",
                 "tenderforge-enterprise-secret-key-change-in-production-2026",
                 "tenderforge-production-master-secret-key-2026",
                 "secret",
                 "changeme",
+                "",
             ]
             if not self.JWT_SECRET_KEY or self.JWT_SECRET_KEY in insecure_defaults or len(self.JWT_SECRET_KEY) < 32:
                 raise ValueError(
@@ -128,6 +146,18 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "CRITICAL PRODUCTION SECURITY ERROR: Wildcard CORS origin ('*') is not permitted in production with credentials enabled. "
                     "Configure specific trusted origins via CORS_ORIGINS or application configuration."
+                )
+            if self.BCRYPT_ROUNDS < 12:
+                raise ValueError(
+                    "CRITICAL PRODUCTION SECURITY ERROR: BCRYPT_ROUNDS must be 12 or greater in production "
+                    f"(currently {self.BCRYPT_ROUNDS})."
+                )
+            ai_provider = (self.AI_PROVIDER or "").strip().lower()
+            if ai_provider in ("mock",):
+                raise ValueError(
+                    "CRITICAL PRODUCTION SECURITY ERROR: AI_PROVIDER=mock is not permitted in production. "
+                    "Configure a real provider (openai, gemini, anthropic, ollama) with valid credentials, "
+                    "or disable AI explicitly (AI_PROVIDER=none)."
                 )
 
     def _load_yaml_configs(self) -> None:

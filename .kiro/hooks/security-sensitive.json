@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Security-sensitive file check",
+      "description": "When auth, RBAC, tenant, or security code is touched, run the security test suite before proceeding.",
+      "trigger": "PostFileSave",
+      "matcher": "backend/app/(core/(security|rbac|security_auth)|api/dependencies|services/auth_service|api/routes/auth)\\.py$",
+      "action": {
+        "type": "command",
+        "command": "python -m pytest tests/security -q --no-header"
+      },
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}

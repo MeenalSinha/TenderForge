@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Session context injection",
+      "description": "At session start, remind the agent of the active steering rules and the no-fabrication policy.",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "agent",
+        "prompt": "TenderForge session started. Reconfirm awareness of: (1) .kiro/steering/product.md and architecture.md describe the CURRENT system — planned items are marked PLANNED; (2) the no-hardcoding policy in configuration.md; (3) the testing rules in testing.md (no lowered assertions, no fabricated results); (4) preserve existing working modules — this is not a rebuild."
+      },
+      "enabled": true
+    }
+  ]
+}

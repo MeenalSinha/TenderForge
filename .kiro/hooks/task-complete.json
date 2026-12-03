@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Task completion verification",
+      "description": "When the agent finishes a development task, verify the full test suite still passes and no regression was introduced.",
+      "trigger": "AgentStop",
+      "action": {
+        "type": "agent",
+        "prompt": "A development task just completed. Run `python -m pytest tests -q --no-header` and report the result (passed/failed/skipped counts). If any tests fail, identify whether they were pre-existing failures or regressions introduced by this session's changes (compare against the Phase 0 baseline of 101 passed). Do not suppress or ignore failing tests. If the test count has decreased without an explicit documented reason, flag it as a potential regression."
+      },
+      "timeout": 120,
+      "enabled": true
+    }
+  ]
+}

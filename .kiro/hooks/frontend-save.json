@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Frontend TypeScript save check",
+      "description": "After the agent saves a frontend file, verify the build still passes and no fabricated data was introduced.",
+      "trigger": "PostFileSave",
+      "matcher": "frontend/src/.*\\.(ts|tsx)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A frontend TypeScript file was just saved. Check: (1) does `npm run build` still pass with 0 TypeScript errors (run it from the frontend directory)? (2) does the saved file contain any fabricated production data — hardcoded arrays of users, tenders, metrics, or analytics that do not come from apiRequest? (3) are all API calls made through apiRequest from frontend/src/api/client.ts? (4) are loading, error, and empty states handled? Report findings briefly; do not auto-fix unless a TypeScript error prevents the build."
+      },
+      "timeout": 90,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Migration file safety check",
+      "description": "When an Alembic migration is created or modified, verify chain integrity and forbid edits to released revisions.",
+      "trigger": "PostFileSave",
+      "matcher": "backend/alembic/versions/.*\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "An Alembic migration file was saved. Verify: (1) the down_revision chain is linear and complete — read all files in backend/alembic/versions and confirm every revision has exactly one child or is the head; (2) this change did not modify a previously released revision (compare with git diff); (3) upgrade() and downgrade() are both defined; (4) any new non-nullable column is introduced with a default or a backfill step. Report a concise verdict: SAFE or list concrete problems. Do not run the migration against any persistent database."
+      },
+      "timeout": 90,
+      "enabled": true
+    }
+  ]
+}

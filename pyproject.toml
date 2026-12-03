@@ -17,10 +17,12 @@ search_path = [
     "tests",
     "scripts"
 ]
-site_package_path = [
-    "C:/Users/Meenal Sinha/AppData/Local/Programs/Python/Python314/Lib/site-packages",
-    "C:/Users/Meenal Sinha/AppData/Roaming/Python/Python314/site-packages"
-]
+# site_package_path is intentionally omitted here.
+# Pyrefly resolves site-packages from the active Python interpreter
+# automatically. Hardcoding absolute machine-specific paths breaks
+# every developer workstation that is not set up identically.
+# If you need to override this for a non-standard interpreter, copy
+# this file to pyrefly.local.toml (git-ignored) and add the paths there.
 ignore_missing_imports = [
     "sqlalchemy.*",
     "playwright.*",

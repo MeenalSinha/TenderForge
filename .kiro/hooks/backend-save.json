@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Backend Python save check",
+      "description": "After the agent saves a backend Python file, run ruff on the changed file and remind it to check tenant filters on queries.",
+      "trigger": "PostFileSave",
+      "matcher": "backend/.*\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "A backend Python file was just saved. Run `ruff check` on the changed file(s) and report any findings. Also verify: (1) any new SQLAlchemy query that touches tenant-owned data includes an organization_id or workspace_id filter, (2) no new hardcoded secrets or environment-specific literals were introduced, (3) the module layering rule is respected (routes do not contain business logic; services do not import FastAPI). Report a brief summary of findings; fix only clear ruff auto-fixable issues."
+      },
+      "timeout": 60,
+      "enabled": true
+    }
+  ]
+}
