@@ -36,8 +36,11 @@ jobs:
     - name: Verify migrations
       run: |
         # Test that migrations apply cleanly to a fresh SQLite DB
-        python -c "from backend.app.infrastructure.database.session import engine, Base; Base.metadata.create_all(bind=engine)"
+        rm -f test_migrations.db
+        export DATABASE_URL="sqlite:///test_migrations.db"
         python -c "from alembic.config import Config; from alembic import command; cfg = Config('alembic.ini'); command.upgrade(cfg, 'head')"
+        # Verify database is at the expected revision
+        python -c "from alembic.config import Config; from alembic import command; cfg = Config('alembic.ini'); command.current(cfg)"
 
   frontend:
     runs-on: ubuntu-latest
