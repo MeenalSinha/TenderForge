@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -22,11 +22,21 @@ from backend.app.infrastructure.database.models import (
     BidOutcomeRecord,
     BidOutcomeRevision,
     BidSubmissionRecord,
+    CompanyEvidence,
     Tender,
+    Workspace,
     generate_uuid,
 )
 
 logger = get_logger(__name__)
+
+SUPPORTED_ISO_CURRENCIES = {
+    "USD", "EUR", "GBP", "INR", "AUD", "CAD", "SGD", "AED", "CHF", "JPY",
+    "NZD", "ZAR", "SEK", "NOK", "DKK", "HKD", "CNY", "MXN", "BRL", "SAR",
+    "QAR", "KWD", "OMR", "BHD", "MYR", "THB", "IDR", "PHP", "KRW", "PLN",
+    "CZK", "HUF", "ILS", "TRY",
+}
+OFFICIAL_OUTCOME_SOURCES = {"official_award_notice", "procurement_portal", "buyer_correspondence"}
 
 
 class BidOutcomeService:
@@ -57,7 +67,8 @@ class BidOutcomeService:
         timestamp: datetime,
         user_id: Optional[str] = None,
     ) -> str:
-        raw = f"{tender_id}:{organization_id}:{amount:.2f}:{timestamp.isoformat()}:{user_id or 'anon'}"
+        amt_dec = Decimal(str(amount)).quantize(Decimal("0.01"))
+        raw = f"{tender_id}:{organization_id}:{amt_dec}:{timestamp.isoformat()}:{user_id or 'anon'}"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     def record_bid_submission(
@@ -74,6 +85,15 @@ class BidOutcomeService:
         tender = db.query(Tender).filter(Tender.id == tender_id).first()
         if not tender:
             raise ValueError(f"Tender '{tender_id}' not found.")
+        ws = db.query(Workspace).filter(Workspace.id == tender.workspace_id).first()
+        if not ws or ws.organization_id != organization_id:
+            raise ValueError("Tender does not belong to the specified organization.")
+
+        if Decimal(str(final_bid_amount)) <= Decimal("0.00"):
+            raise ValueError("final_bid_amount must be greater than zero.")
+        norm_currency = (currency or "USD").strip().upper()
+        if norm_currency not in SUPPORTED_ISO_CURRENCIES:
+            raise ValueError(f"Invalid or unsupported ISO currency code '{currency}'.")
 
         now = datetime.now(timezone.utc)
         receipt_hash = self.generate_submission_receipt(
@@ -93,8 +113,8 @@ class BidOutcomeService:
             submission_reference=ref_no,
             submitted_by_user_id=submitted_by_user_id,
             submitted_at=now,
-            final_bid_amount=final_bid_amount,
-            currency=currency,
+            final_bid_amount=float(Decimal(str(final_bid_amount)).quantize(Decimal("0.01"))),
+            currency=norm_currency,
             submission_receipt_hash=receipt_hash,
             verification_status="submitted",
             notes=notes,
@@ -136,11 +156,15 @@ class BidOutcomeService:
             )
 
         norm_currency = (currency or "USD").strip().upper()
-        if len(norm_currency) != 3 or not norm_currency.isalpha():
+        if norm_currency not in SUPPORTED_ISO_CURRENCIES:
             raise ValueError(f"Invalid ISO currency code '{currency}'.")
 
         if winning_amount is not None and winning_amount < 0:
             raise ValueError("winning_amount cannot be negative.")
+        if norm_outcome == "won" and primary_loss_reason:
+            raise ValueError("Cannot specify primary_loss_reason when outcome is 'won'.")
+        if norm_outcome in ("cancelled", "withdrawn") and (winning_bidder or winning_amount is not None):
+            raise ValueError(f"Cannot specify winning bidder or winning amount when outcome is '{norm_outcome}'.")
         for label, sc in (("our_score", our_score), ("winning_score", winning_score)):
             if sc is not None and (sc < 0.0 or sc > 100.0):
                 raise ValueError(f"{label} must be between 0 and 100.")
@@ -158,16 +182,30 @@ class BidOutcomeService:
                 "outcome": existing_outcome.outcome,
                 "winning_bidder": existing_outcome.winning_bidder,
                 "winning_amount": existing_outcome.winning_amount,
+                "winning_amount_decimal": existing_outcome.winning_amount_decimal,
                 "our_score": existing_outcome.our_score,
                 "winning_score": existing_outcome.winning_score,
                 "primary_loss_reason": existing_outcome.primary_loss_reason,
                 "debrief_notes": existing_outcome.debrief_notes,
+                "win_factors": existing_outcome.win_factors,
+                "outcome_source": existing_outcome.outcome_source,
+                "source_reference": existing_outcome.source_reference,
                 "verification_status": existing_outcome.verification_status,
+                "currency": existing_outcome.currency,
             }
-            rev_count = (
-                db.query(BidOutcomeRevision)
+            max_rev = (
+                db.query(func.max(BidOutcomeRevision.revision_number))
                 .filter(BidOutcomeRevision.outcome_id == existing_outcome.id)
-                .count()
+                .scalar()
+            )
+            material_changed = (
+                existing_outcome.outcome != norm_outcome
+                or existing_outcome.winning_bidder != winning_bidder
+                or existing_outcome.winning_amount_decimal != win_dec
+                or existing_outcome.our_score != our_score
+                or existing_outcome.winning_score != winning_score
+                or existing_outcome.currency != norm_currency
+                or existing_outcome.source_reference != source_reference
             )
             record = existing_outcome
             record.outcome = norm_outcome
@@ -183,18 +221,30 @@ class BidOutcomeService:
             record.our_amount_decimal = our_dec
             record.winning_amount_decimal = win_dec
             record.currency = norm_currency
+            if existing_outcome.verification_status == "verified_official" and material_changed:
+                record.verification_status = "pending_reverification"
             record.recorded_at = datetime.now(timezone.utc)
+            new_snapshot = {
+                "outcome": norm_outcome,
+                "winning_bidder": winning_bidder,
+                "winning_amount": winning_amount,
+                "winning_amount_decimal": win_dec,
+                "our_score": our_score,
+                "winning_score": winning_score,
+                "primary_loss_reason": primary_loss_reason,
+                "debrief_notes": debrief_notes,
+                "win_factors": win_factors or [],
+                "outcome_source": outcome_source,
+                "source_reference": source_reference,
+                "verification_status": record.verification_status,
+                "currency": norm_currency,
+            }
             db.add(
                 BidOutcomeRevision(
                     outcome_id=record.id,
-                    revision_number=rev_count + 1,
+                    revision_number=int(max_rev or 0) + 1,
                     previous_values=prev_snapshot,
-                    new_values={
-                        "outcome": norm_outcome,
-                        "winning_bidder": winning_bidder,
-                        "winning_amount": winning_amount,
-                        "primary_loss_reason": primary_loss_reason,
-                    },
+                    new_values=new_snapshot,
                     change_reason=change_reason,
                     changed_by_user_id=entered_by_user_id,
                 )
@@ -260,12 +310,25 @@ class BidOutcomeService:
         won_records = [o for o in outcomes if o.outcome == "won"]
         lost_records = [o for o in outcomes if o.outcome == "lost"]
         cancelled_records = [o for o in outcomes if o.outcome == "cancelled"]
+        withdrawn_records = [o for o in outcomes if o.outcome == "withdrawn"]
 
-        total_won_value = sum(
-            (o.submission.final_bid_amount if o.submission else 0.0) for o in won_records
-        )
+        eligible_decided = len(won_records) + len(lost_records)
 
-        win_rate = (len(won_records) / (len(won_records) + len(lost_records)) * 100.0) if (len(won_records) + len(lost_records)) > 0 else 0.0
+        won_value_by_currency: Dict[str, Decimal] = {}
+        for o in won_records:
+            cur = (o.submission.currency if o.submission else o.currency) or "USD"
+            amt_str = o.our_amount_decimal or (str(o.submission.final_bid_amount) if o.submission else "0.00")
+            won_value_by_currency[cur] = won_value_by_currency.get(cur, Decimal("0.00")) + Decimal(amt_str)
+
+        # Preserve single-currency numeric field without blindly summing mixed currencies
+        if len(won_value_by_currency) == 1:
+            total_won_value = float(next(iter(won_value_by_currency.values())).quantize(Decimal("0.01")))
+        elif not won_value_by_currency:
+            total_won_value = 0.0
+        else:
+            total_won_value = float(won_value_by_currency.get("USD", Decimal("0.00")).quantize(Decimal("0.01")))
+
+        win_rate = (len(won_records) / eligible_decided * 100.0) if eligible_decided > 0 else 0.0
 
         # Loss reason frequencies
         loss_reasons_map: Dict[str, int] = {}
@@ -292,15 +355,17 @@ class BidOutcomeService:
             reverse=True,
         )
 
-        meets_threshold = total_samples >= min_threshold
+        # Statistical reliability uses eligible decided outcomes (won + lost), excluding cancelled/withdrawn
+        meets_threshold = eligible_decided >= min_threshold
         statistical_projection_message = (
-            "Statistical projection model active."
+            f"Descriptive win/loss frequency summary active (eligible decided N = {eligible_decided} >= {min_threshold}). Descriptive metrics only; not a predictive model."
             if meets_threshold
-            else f"Insufficient sample size (N = {total_samples} < {min_threshold}) to project statistically reliable win patterns. Continue recording bid outcomes."
+            else f"Insufficient sample size (eligible decided N = {eligible_decided} < {min_threshold}; total recorded = {total_samples}) to project statistically reliable win patterns. Descriptive analysis only."
         )
 
         return {
             "total_recorded_outcomes": total_samples,
+            "eligible_decided_outcomes": eligible_decided,
             "min_sample_threshold": min_threshold,
             "meets_statistical_threshold": meets_threshold,
             "projection_notice": statistical_projection_message,
@@ -308,9 +373,12 @@ class BidOutcomeService:
                 "won": len(won_records),
                 "lost": len(lost_records),
                 "cancelled": len(cancelled_records),
+                "withdrawn": len(withdrawn_records),
             },
             "win_rate_percentage": round(win_rate, 1),
+            "win_rate_denominator": eligible_decided,
             "total_won_contract_value": round(total_won_value, 2),
+            "won_value_by_currency": {k: str(v.quantize(Decimal("0.01"))) for k, v in won_value_by_currency.items()},
             "top_loss_reasons": top_loss_reasons,
             "top_win_factors": top_win_factors,
             "outcomes_detail": [
@@ -320,6 +388,7 @@ class BidOutcomeService:
                     "outcome": o.outcome,
                     "winning_bidder": o.winning_bidder,
                     "primary_loss_reason": o.primary_loss_reason,
+                    "verification_status": o.verification_status,
                     "recorded_at": o.recorded_at.isoformat(),
                 }
                 for o in outcomes[:20]
@@ -348,15 +417,58 @@ class BidOutcomeService:
         outcome_id: str,
         verified_by_user_id: str,
         source_reference: Optional[str] = None,
+        supporting_evidence_id: Optional[str] = None,
     ) -> BidOutcomeRecord:
         record = db.query(BidOutcomeRecord).filter(BidOutcomeRecord.id == outcome_id).first()
         if not record:
             raise ValueError(f"Outcome '{outcome_id}' not found.")
+        effective_ref = (source_reference or record.source_reference or "").strip()
+        if not effective_ref:
+            raise ValueError("Official verification requires a non-empty source_reference.")
+
+        has_valid_evidence = False
+        if supporting_evidence_id:
+            ev = (
+                db.query(CompanyEvidence)
+                .filter(
+                    CompanyEvidence.id == supporting_evidence_id,
+                    CompanyEvidence.organization_id == record.organization_id,
+                )
+                .first()
+            )
+            if not ev or ev.status in ("revoked", "expired"):
+                raise ValueError("Supporting evidence is missing, cross-tenant, revoked, or expired.")
+            has_valid_evidence = True
+
+        if record.outcome_source not in OFFICIAL_OUTCOME_SOURCES and not has_valid_evidence:
+            raise ValueError(
+                "Outcome cannot be marked 'verified_official' without an official outcome_source or valid supporting evidence."
+            )
+
+        prev_status = record.verification_status
         record.verification_status = "verified_official"
         record.verified_by_user_id = verified_by_user_id
         record.verified_at = datetime.now(timezone.utc)
-        if source_reference:
-            record.source_reference = source_reference
+        record.source_reference = effective_ref
+        max_rev = (
+            db.query(func.max(BidOutcomeRevision.revision_number))
+            .filter(BidOutcomeRevision.outcome_id == record.id)
+            .scalar()
+        )
+        db.add(
+            BidOutcomeRevision(
+                outcome_id=record.id,
+                revision_number=int(max_rev or 0) + 1,
+                previous_values={"verification_status": prev_status},
+                new_values={
+                    "verification_status": "verified_official",
+                    "source_reference": effective_ref,
+                    "supporting_evidence_id": supporting_evidence_id,
+                },
+                change_reason="Official outcome verification",
+                changed_by_user_id=verified_by_user_id,
+            )
+        )
         db.commit()
         db.refresh(record)
         return record
@@ -385,25 +497,76 @@ class BidOutcomeService:
         if not record:
             raise ValueError(f"Outcome '{outcome_id}' not found.")
 
-        dims = {
-            "commercial": commercial_notes,
-            "technical": technical_notes,
-            "compliance": compliance_notes,
-            "organizational": organizational_notes,
-            "process": process_notes,
-        }
-        missing = [k for k, v in dims.items() if not v]
+        if structured_scores:
+            for k, val in structured_scores.items():
+                if val < 0.0 or val > 100.0:
+                    raise ValueError(f"Debrief score '{k}' must be between 0 and 100.")
 
         debrief = db.query(BidDebrief).filter(BidDebrief.outcome_id == outcome_id).first()
         if debrief:
-            debrief.commercial_notes = commercial_notes
-            debrief.technical_notes = technical_notes
-            debrief.compliance_notes = compliance_notes
-            debrief.organizational_notes = organizational_notes
-            debrief.process_notes = process_notes
-            debrief.structured_scores = structured_scores or {}
-            debrief.missing_dimensions = missing
+            prev_debrief = {
+                "commercial_notes": debrief.commercial_notes,
+                "technical_notes": debrief.technical_notes,
+                "compliance_notes": debrief.compliance_notes,
+                "organizational_notes": debrief.organizational_notes,
+                "process_notes": debrief.process_notes,
+                "structured_scores": debrief.structured_scores,
+            }
+            if commercial_notes is not None:
+                debrief.commercial_notes = commercial_notes
+            if technical_notes is not None:
+                debrief.technical_notes = technical_notes
+            if compliance_notes is not None:
+                debrief.compliance_notes = compliance_notes
+            if organizational_notes is not None:
+                debrief.organizational_notes = organizational_notes
+            if process_notes is not None:
+                debrief.process_notes = process_notes
+            if structured_scores is not None:
+                merged_scores = dict(debrief.structured_scores or {})
+                merged_scores.update(structured_scores)
+                debrief.structured_scores = merged_scores
+            dims = {
+                "commercial": debrief.commercial_notes,
+                "technical": debrief.technical_notes,
+                "compliance": debrief.compliance_notes,
+                "organizational": debrief.organizational_notes,
+                "process": debrief.process_notes,
+            }
+            debrief.missing_dimensions = [k for k, v in dims.items() if not v]
+            max_rev = (
+                db.query(func.max(BidOutcomeRevision.revision_number))
+                .filter(BidOutcomeRevision.outcome_id == outcome_id)
+                .scalar()
+            )
+            db.add(
+                BidOutcomeRevision(
+                    outcome_id=outcome_id,
+                    revision_number=int(max_rev or 0) + 1,
+                    previous_values={"debrief": prev_debrief},
+                    new_values={
+                        "debrief": {
+                            "commercial_notes": debrief.commercial_notes,
+                            "technical_notes": debrief.technical_notes,
+                            "compliance_notes": debrief.compliance_notes,
+                            "organizational_notes": debrief.organizational_notes,
+                            "process_notes": debrief.process_notes,
+                            "structured_scores": debrief.structured_scores,
+                        }
+                    },
+                    change_reason="Structured debrief updated",
+                    changed_by_user_id=user_id,
+                )
+            )
         else:
+            dims = {
+                "commercial": commercial_notes,
+                "technical": technical_notes,
+                "compliance": compliance_notes,
+                "organizational": organizational_notes,
+                "process": process_notes,
+            }
+            missing = [k for k, v in dims.items() if not v]
             debrief = BidDebrief(
                 outcome_id=outcome_id,
                 organization_id=record.organization_id,
@@ -426,18 +589,49 @@ class BidOutcomeService:
         db: Session,
         organization_id: str,
     ) -> List[BidLearningRecommendation]:
-        """Generate advisory learning recommendations without mutating policies."""
+        """Generate advisory learning recommendations without duplicates or mutating policies."""
         learning = self.get_closed_loop_learning(db, organization_id)
-        total = learning["total_recorded_outcomes"]
+        eligible = learning["eligible_decided_outcomes"]
         min_thresh = learning["min_sample_threshold"]
         reliability = (
-            f"Observed across N={total} outcomes (meets minimum threshold {min_thresh}). Correlation only; human review required."
+            f"Observed across eligible decided N={eligible} outcomes (meets minimum threshold {min_thresh}). Correlation only; human review required."
             if learning["meets_statistical_threshold"]
-            else f"Descriptive observation only (N={total} < {min_thresh}). Insufficient sample size for statistical generalization."
+            else f"Descriptive observation only (eligible decided N={eligible} < {min_thresh}). Insufficient sample size for statistical generalization."
+        )
+
+        existing_recs = (
+            db.query(BidLearningRecommendation)
+            .filter(
+                BidLearningRecommendation.organization_id == organization_id,
+                BidLearningRecommendation.status.in_(["pending_review", "approved"]),
+            )
+            .all()
+        )
+        existing_keys = {
+            (
+                r.pattern_category,
+                (r.supporting_data or {}).get("reason"),
+                r.sample_size,
+            )
+            for r in existing_recs
+        }
+
+        outcomes = (
+            db.query(BidOutcomeRecord)
+            .filter(BidOutcomeRecord.organization_id == organization_id, BidOutcomeRecord.outcome == "lost")
+            .all()
         )
 
         created: List[BidLearningRecommendation] = []
         for reason_item in learning["top_loss_reasons"][:3]:
+            key = ("loss_pattern", reason_item["reason"], eligible)
+            if key in existing_keys:
+                continue
+            ref_ids = [
+                o.id
+                for o in outcomes
+                if (o.primary_loss_reason or "unspecified_loss_reason") == reason_item["reason"]
+            ]
             rec = BidLearningRecommendation(
                 organization_id=organization_id,
                 pattern_category="loss_pattern",
@@ -445,8 +639,8 @@ class BidOutcomeService:
                     f"Loss reason '{reason_item['reason']}' appeared in {reason_item['count']} recorded loss(es). "
                     "Review pricing/compliance gates with human bid leadership."
                 ),
-                supporting_data=reason_item,
-                sample_size=total,
+                supporting_data={**reason_item, "supporting_record_references": ref_ids},
+                sample_size=eligible,
                 reliability_notice=reliability,
                 status="pending_review",
             )
@@ -475,6 +669,8 @@ class BidOutcomeService:
         )
         if not rec:
             raise ValueError("Learning recommendation not found.")
+        if rec.status in ("approved", "rejected"):
+            raise ValueError(f"Recommendation has already been reviewed ('{rec.status}').")
         rec.status = decision
         rec.reviewed_by_user_id = user_id
         rec.review_notes = notes

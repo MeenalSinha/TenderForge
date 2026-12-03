@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.config import settings
 from backend.app.core.security_auth import hash_password
 from backend.app.infrastructure.database.models import (
+    BidEvaluation,
     HumanApproval,
     Organization,
     OrganizationMember,
@@ -21,7 +22,6 @@ from backend.app.infrastructure.database.models import (
     User,
     Workspace,
 )
-from backend.app.services.bid_outcome_service import BidOutcomeService
 
 API_PREFIX = settings.API_V1_PREFIX
 
@@ -75,6 +75,16 @@ def _seed_two_orgs(db: Session):
     db.flush()
 
     db.add_all([
+        BidEvaluation(
+            tender_id=tender_a.id,
+            dimensions={"eligibility": 100},
+            overall_score=92.0,
+            eligibility_gates_passed=True,
+            failed_gates=[],
+            recommendation="BID",
+            conditions=[],
+            executive_summary="Eligible",
+        ),
         ProposalSection(proposal_id=prop_a.id, section_number="1.0", title="Exec", content="Approved narrative"),
         ProposalQualityCheck(proposal_id=prop_a.id, formatting_score=100.0, placeholder_count=0, passed=True),
         HumanApproval(
@@ -169,14 +179,37 @@ def test_scenarios_a_to_e_finalization_outcomes_and_tenant_isolation(client: Tes
 
     out2 = client.post(
         f"{API_PREFIX}/submissions/{sub_id}/outcome",
-        json={"outcome": "won", "winning_bidder": "P1314 Org A", "winning_amount": 350000.0},
+        json={
+            "outcome": "won",
+            "winning_bidder": "P1314 Org A",
+            "winning_amount": 350000.0,
+            "outcome_source": "human_entered",
+        },
         headers=hdr_a,
     )
     assert out2.status_code == 200
 
+    # Scenario G: Human-entered outcome without official source/evidence cannot be officially verified
+    bad_ver = client.post(f"{API_PREFIX}/outcomes/{out_id}/verify", json={"source_reference": "AWARD-01"}, headers=hdr_a)
+    assert bad_ver.status_code == 400
+
+    # Update with official_award_notice source -> verify succeeds
+    out3 = client.post(
+        f"{API_PREFIX}/submissions/{sub_id}/outcome",
+        json={
+            "outcome": "won",
+            "winning_bidder": "P1314 Org A",
+            "winning_amount": 350000.0,
+            "outcome_source": "official_award_notice",
+            "source_reference": "AWARD-01",
+        },
+        headers=hdr_a,
+    )
+    assert out3.status_code == 200
+
     hist = client.get(f"{API_PREFIX}/outcomes/{out_id}/history", headers=hdr_a)
     assert hist.status_code == 200
-    assert len(hist.json()["revisions"]) == 1
+    assert len(hist.json()["revisions"]) == 2
 
     assert client.post(f"{API_PREFIX}/outcomes/{out_id}/verify", json={"source_reference": "AWARD-01"}, headers=hdr_a).status_code == 200
     assert client.post(
@@ -185,11 +218,12 @@ def test_scenarios_a_to_e_finalization_outcomes_and_tenant_isolation(client: Tes
         headers=hdr_a,
     ).status_code == 200
 
-    # Org B cannot access Org A's outcome or history
+    # Org B cannot access Org A's outcome, history, handovers, or recommendations
     assert client.get(f"{API_PREFIX}/outcomes/{out_id}/history", headers=hdr_b).status_code == 404
+    assert client.get(f"{API_PREFIX}/bid-packages/{pkg_id}/handovers", headers=hdr_b).status_code == 404
     assert client.get(f"{API_PREFIX}/analytics/learning-recommendations?organization_id={data['org_a'].id}", headers=hdr_b).status_code == 404
 
-    # Generate learning recommendations and verify human review
-    recs = BidOutcomeService().generate_learning_recommendations(db_session, data["org_a"].id)
-    assert len(recs) == 0  # Won outcome has 0 losses; ensure endpoint works cleanly
+    # Generate learning recommendations via API and verify endpoint works cleanly
+    gen_resp = client.post(f"{API_PREFIX}/analytics/learning-recommendations/generate", headers=hdr_a)
+    assert gen_resp.status_code == 201
     assert client.get(f"{API_PREFIX}/analytics/learning-recommendations", headers=hdr_a).status_code == 200

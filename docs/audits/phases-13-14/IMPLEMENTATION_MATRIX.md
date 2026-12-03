@@ -1,0 +1,16 @@
+# Implementation Matrix — Phases 13 & 14
+
+| Req ID | Phase | Feature | Source Location | Model | API Endpoint | Frontend | Test File | Status |
+|---|---|---|---|---|---|---|---|---|
+| P13-01 | 13 | 8-Domain Readiness Engine | `backend/app/services/bid_readiness_service.py` | `BidReadinessAssessment` | `POST /tenders/{id}/readiness-assessments` | `BidReadinessView.tsx` | `tests/unit/test_phase13_bid_finalization.py` | FIXED_AND_VERIFIED |
+| P13-02 | 13 | Version-Bound Approval & Snapshot Supersession | `backend/app/services/bid_readiness_service.py` | `BidReadinessAssessment`, `HumanApproval` | `GET /tenders/{id}/readiness` | `BidReadinessView.tsx` | `tests/unit/test_phase13_bid_finalization.py` | FIXED_AND_VERIFIED |
+| P13-03 | 13 | Tamper-Evident Package & Manifest | `backend/app/services/export_service.py` | `BidPackage`, `BidPackageArtifact` | `POST /tenders/{id}/bid-packages` | `BidReadinessView.tsx` | `tests/unit/test_phase13_bid_finalization.py` | FIXED_AND_VERIFIED |
+| P13-04 | 13 | Package Verification & Safe ZIP Parsing | `backend/app/services/export_service.py` | `BidPackage` | `POST /bid-packages/{id}/verify` | `BidReadinessView.tsx` | `tests/unit/test_phase13_bid_finalization.py` | FIXED_AND_VERIFIED |
+| P13-05 | 13 | Controlled Download, Handover & Revocation | `backend/app/services/export_service.py` | `BidHandoverRecord`, `BidPackage` | `/bid-packages/{id}/{download,handover,revoke}` | `BidReadinessView.tsx` | `tests/api/test_phase13_14_api_and_security.py` | FIXED_AND_VERIFIED |
+| P14-01 | 14 | Human-Attested Submission & ISO/Decimal Validation | `backend/app/services/bid_outcome_service.py` | `BidSubmissionRecord` | `POST /tenders/{id}/submissions` | `BidOutcomeWorkspaceView.tsx` | `tests/unit/test_bid_outcome_learning.py` | FIXED_AND_VERIFIED |
+| P14-02 | 14 | Outcome Recording, Provenance & Revisions | `backend/app/services/bid_outcome_service.py` | `BidOutcomeRecord`, `BidOutcomeRevision` | `POST /submissions/{id}/outcome` | `BidOutcomeWorkspaceView.tsx` | `tests/unit/test_phase14_outcome_intelligence.py` | FIXED_AND_VERIFIED |
+| P14-03 | 14 | Official Verification Trust Model & Reverification | `backend/app/services/bid_outcome_service.py` | `BidOutcomeRecord`, `BidOutcomeRevision` | `POST /outcomes/{id}/verify` | `BidOutcomeWorkspaceView.tsx` | `tests/unit/test_phase14_outcome_intelligence.py` | FIXED_AND_VERIFIED |
+| P14-04 | 14 | Structured 5-Dim Debrief & History | `backend/app/services/bid_outcome_service.py` | `BidDebrief`, `BidOutcomeRevision` | `POST /outcomes/{id}/debrief` | `BidOutcomeWorkspaceView.tsx` | `tests/unit/test_phase14_outcome_intelligence.py` | FIXED_AND_VERIFIED |
+| P14-05 | 14 | Closed-Loop Analytics & Sample Threshold | `backend/app/services/bid_outcome_service.py` | `BidOutcomeRecord` | `GET /analytics/bid-learning` | `BidOutcomeWorkspaceView.tsx` | `tests/unit/test_phase14_outcome_intelligence.py` | FIXED_AND_VERIFIED |
+| P14-06 | 14 | Deduplicated Learning Recommendations & Review | `backend/app/services/bid_outcome_service.py` | `BidLearningRecommendation` | `/analytics/learning-recommendations{,/generate}` | `BidOutcomeWorkspaceView.tsx` | `tests/unit/test_phase14_outcome_intelligence.py` | FIXED_AND_VERIFIED |
+| INF-01 | 13–14 | Live Browser E2E, Docker, PostgreSQL, OCR | — | — | — | `App.tsx` | — | BLOCKED |

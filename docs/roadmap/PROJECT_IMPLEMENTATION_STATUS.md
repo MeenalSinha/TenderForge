@@ -14,5 +14,5 @@
 | 10 | Financial Intelligence & Risk Management 2.0 | **VERIFIED** | 155 backend | Decimal invariants, negative qty/rate guard, human-only high-risk acceptance |
 | 11 | Tender Amendment & Continuous Monitoring 2.0 | **VERIFIED** | 156 backend | Dedup, critical invalidation, submission gate |
 | 12 | Enterprise Workflow Governance & Collaboration 2.0 | **VERIFIED** | 160 backend + frontend build | Audited & hardened (AUD-01..04); all 160 backend tests pass |
-| 13 | Bid Finalization, Submission Readiness & Controlled Handover | **VERIFIED** | 165 backend + frontend build | `BidReadinessService`, `ExportService` manifest/SHA-256, `BidHandoverRecord`, `BidReadinessView.tsx` |
-| 14 | Bid Outcome Intelligence, Debrief & Closed-Loop Learning | **VERIFIED** | 165 backend + frontend build | Outcome provenance, `BidOutcomeRevision`, `BidDebrief`, `BidLearningRecommendation`, `BidOutcomeWorkspaceView.tsx` |
+| 13 | Bid Finalization, Submission Readiness & Controlled Handover | **FIXED_AND_VERIFIED** | 168 backend + frontend build | Audited & hardened (`BUG-1301`..`1308`): fail-closed readiness, version-bound approvals, manifest/ZIP verification, controlled handover, `BidReadinessView.tsx` wired |
+| 14 | Bid Outcome Intelligence, Debrief & Closed-Loop Learning | **FIXED_AND_VERIFIED** | 168 backend + frontend build | Audited & hardened (`BUG-1401`..`1406`): official verification trust model, `pending_reverification`, debrief history, eligible decided denominator, deduped learning, `BidOutcomeWorkspaceView.tsx` wired |

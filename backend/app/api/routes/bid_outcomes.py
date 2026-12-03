@@ -32,7 +32,7 @@ class RecordSubmissionRequest(BaseModel):
 
 
 class RecordOutcomeRequest(BaseModel):
-    outcome: str = Field(..., description="won, lost, or cancelled")
+    outcome: str = Field(..., description="won, lost, cancelled, or withdrawn")
     winning_bidder: Optional[str] = None
     winning_amount: Optional[float] = None
     our_score: Optional[float] = None
@@ -40,6 +40,10 @@ class RecordOutcomeRequest(BaseModel):
     primary_loss_reason: Optional[str] = None
     debrief_notes: Optional[str] = None
     win_factors: Optional[List[str]] = None
+    outcome_source: str = "human_entered"
+    source_reference: Optional[str] = None
+    currency: str = "USD"
+    change_reason: str = "Outcome correction"
 
 
 @router.post("/tenders/{tender_id}/submissions", status_code=status.HTTP_201_CREATED)
@@ -151,6 +155,11 @@ def record_outcome(
             primary_loss_reason=payload.primary_loss_reason,
             debrief_notes=payload.debrief_notes,
             win_factors=payload.win_factors,
+            outcome_source=payload.outcome_source,
+            source_reference=payload.source_reference,
+            entered_by_user_id=principal.user_id if isinstance(principal, Principal) else None,
+            currency=payload.currency,
+            change_reason=payload.change_reason,
         )
         return {
             "status": "success",
@@ -197,6 +206,7 @@ class DebriefRequest(BaseModel):
 
 class VerifyOutcomeRequest(BaseModel):
     source_reference: Optional[str] = None
+    supporting_evidence_id: Optional[str] = None
 
 
 class ReviewRecommendationRequest(BaseModel):
@@ -262,13 +272,17 @@ def verify_outcome(
     _role: str = Depends(require_role(Role.REVIEWER)),
 ) -> Dict[str, Any]:
     resolve_outcome(db, principal, outcome_id)
-    rec = BidOutcomeService().verify_outcome(
-        db=db,
-        outcome_id=outcome_id,
-        verified_by_user_id=principal.user_id if isinstance(principal, Principal) else "reviewer",
-        source_reference=payload.source_reference,
-    )
-    return {"status": "success", "id": rec.id, "verification_status": rec.verification_status}
+    try:
+        rec = BidOutcomeService().verify_outcome(
+            db=db,
+            outcome_id=outcome_id,
+            verified_by_user_id=principal.user_id if isinstance(principal, Principal) else "reviewer",
+            source_reference=payload.source_reference,
+            supporting_evidence_id=payload.supporting_evidence_id,
+        )
+        return {"status": "success", "id": rec.id, "verification_status": rec.verification_status}
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.post("/outcomes/{outcome_id}/debrief")
@@ -280,21 +294,54 @@ def record_outcome_debrief(
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> Dict[str, Any]:
     resolve_outcome(db, principal, outcome_id)
-    debrief = BidOutcomeService().record_debrief(
-        db=db,
-        outcome_id=outcome_id,
-        user_id=principal.user_id if isinstance(principal, Principal) else None,
-        commercial_notes=payload.commercial_notes,
-        technical_notes=payload.technical_notes,
-        compliance_notes=payload.compliance_notes,
-        organizational_notes=payload.organizational_notes,
-        process_notes=payload.process_notes,
-        structured_scores=payload.structured_scores,
-    )
+    try:
+        debrief = BidOutcomeService().record_debrief(
+            db=db,
+            outcome_id=outcome_id,
+            user_id=principal.user_id if isinstance(principal, Principal) else None,
+            commercial_notes=payload.commercial_notes,
+            technical_notes=payload.technical_notes,
+            compliance_notes=payload.compliance_notes,
+            organizational_notes=payload.organizational_notes,
+            process_notes=payload.process_notes,
+            structured_scores=payload.structured_scores,
+        )
+        return {
+            "status": "success",
+            "debrief_id": debrief.id,
+            "missing_dimensions": debrief.missing_dimensions,
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post("/analytics/learning-recommendations/generate", status_code=status.HTTP_201_CREATED)
+def generate_learning_recommendations(
+    organization_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.AUTHOR)),
+) -> Dict[str, Any]:
+    org_id = organization_id or (principal.org_id if isinstance(principal, Principal) else None)
+    if isinstance(principal, Principal) and org_id:
+        resolve_organization(db, principal, org_id)
+    if not org_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="organization_id is required.")
+    created = BidOutcomeService().generate_learning_recommendations(db, org_id)
     return {
         "status": "success",
-        "debrief_id": debrief.id,
-        "missing_dimensions": debrief.missing_dimensions,
+        "created_count": len(created),
+        "recommendations": [
+            {
+                "id": r.id,
+                "pattern_category": r.pattern_category,
+                "recommendation_text": r.recommendation_text,
+                "sample_size": r.sample_size,
+                "reliability_notice": r.reliability_notice,
+                "status": r.status,
+            }
+            for r in created
+        ],
     }
 
 

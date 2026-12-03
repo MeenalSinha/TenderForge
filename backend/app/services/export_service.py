@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -26,6 +27,8 @@ from backend.app.infrastructure.database.models import (
     BidPackage,
     BidPackageArtifact,
     BidRisk,
+    ClaimLineage,
+    CompanyEvidence,
     ComplianceMatrix,
     FinancialProposal,
     HumanApproval,
@@ -254,8 +257,12 @@ class ExportService:
         if not tender or not ws or not proposal:
             raise EntityNotFoundError("Tender, workspace, or proposal not found.")
 
-        existing_count = db.query(BidPackage).filter(BidPackage.tender_id == tender_id).count()
-        pkg_version = existing_count + 1
+        max_ver = (
+            db.query(func.max(BidPackage.package_version))
+            .filter(BidPackage.tender_id == tender_id)
+            .scalar()
+        )
+        pkg_version = int(max_ver or 0) + 1
 
         # Supersede prior non-revoked packages
         db.query(BidPackage).filter(
@@ -282,6 +289,8 @@ class ExportService:
             .order_by(HumanApproval.created_at.desc())
             .first()
         )
+        if not approval:
+            raise SecurityError("Mandatory human approval missing for bid package generation.")
         fin = (
             db.query(FinancialProposal)
             .filter(FinancialProposal.tender_id == tender_id)
@@ -290,48 +299,77 @@ class ExportService:
         )
         risks = db.query(BidRisk).filter(BidRisk.tender_id == tender_id).all()
         amendments = db.query(TenderAmendment).filter(TenderAmendment.tender_id == tender_id).all()
+        lineages = db.query(ClaimLineage).filter(ClaimLineage.proposal_id == proposal.id).all()
+        evidence_ids = [lin.evidence_id for lin in lineages if lin.evidence_id]
+        evidences = (
+            db.query(CompanyEvidence).filter(CompanyEvidence.id.in_(evidence_ids)).all()
+            if evidence_ids
+            else []
+        )
 
-        with zipfile.ZipFile(str(tmp_path), "w", zipfile.ZIP_DEFLATED) as zf:
-            def _write_bytes(name: str, art_type: str, raw: bytes, src_id: Optional[str] = None) -> None:
-                zf.writestr(name, raw)
-                artifacts_meta.append(
-                    {
-                        "artifact_name": name,
-                        "artifact_type": art_type,
-                        "size_bytes": len(raw),
-                        "sha256_hash": self._sha256_bytes(raw),
-                        "source_record_id": src_id,
-                    }
-                )
+        try:
+            with zipfile.ZipFile(str(tmp_path), "w", zipfile.ZIP_DEFLATED) as zf:
+                def _write_bytes(name: str, art_type: str, raw: bytes, src_id: Optional[str] = None) -> None:
+                    zf.writestr(name, raw)
+                    artifacts_meta.append(
+                        {
+                            "artifact_name": name,
+                            "artifact_type": art_type,
+                            "size_bytes": len(raw),
+                            "sha256_hash": self._sha256_bytes(raw),
+                            "source_record_id": src_id,
+                        }
+                    )
 
-            if proposal.docx_file_path and os.path.exists(proposal.docx_file_path):
-                _write_bytes(
-                    f"01_Technical_Proposal_v{proposal.current_version}.docx",
-                    "proposal_docx",
-                    Path(proposal.docx_file_path).read_bytes(),
-                    proposal.id,
-                )
+                if proposal.docx_file_path and os.path.exists(proposal.docx_file_path):
+                    _write_bytes(
+                        f"01_Technical_Proposal_v{proposal.current_version}.docx",
+                        "proposal_docx",
+                        Path(proposal.docx_file_path).read_bytes(),
+                        proposal.id,
+                    )
+                else:
+                    _write_bytes(
+                        f"01_Technical_Proposal_v{proposal.current_version}.json",
+                        "proposal_structured",
+                        json.dumps(
+                            {
+                                "proposal_id": proposal.id,
+                                "title": proposal.title,
+                                "version": proposal.current_version,
+                                "executive_summary": proposal.executive_summary,
+                                "sections": [
+                                    {"number": s.section_number, "title": s.title, "content": s.content}
+                                    for s in proposal.sections
+                                ],
+                            },
+                            sort_keys=True,
+                            indent=2,
+                        ).encode("utf-8"),
+                        proposal.id,
+                    )
 
-            if matrix:
-                xlsx_tmp = pkg_path.parent / f"_compliance_{tender_id}.xlsx"
-                self.generate_compliance_xlsx(matrix, xlsx_tmp)
-                _write_bytes("02_Compliance_Matrix.xlsx", "compliance_xlsx", xlsx_tmp.read_bytes(), matrix.id)
-                if xlsx_tmp.exists():
-                    xlsx_tmp.unlink()
+                if matrix:
+                    xlsx_tmp = pkg_path.parent / f"_compliance_{tender_id}_{pkg_version}.xlsx"
+                    try:
+                        self.generate_compliance_xlsx(matrix, xlsx_tmp)
+                        _write_bytes("02_Compliance_Matrix.xlsx", "compliance_xlsx", xlsx_tmp.read_bytes(), matrix.id)
+                    finally:
+                        if xlsx_tmp.exists():
+                            xlsx_tmp.unlink()
 
-            if audit:
-                _write_bytes(
-                    "03_Independent_Bid_Audit_Report.json",
-                    "audit_report",
-                    json.dumps(
-                        {"verdict": audit.verdict, "readiness_score": audit.readiness_score, "findings": audit.findings},
-                        sort_keys=True,
-                        indent=2,
-                    ).encode("utf-8"),
-                    audit.id,
-                )
+                if audit:
+                    _write_bytes(
+                        "03_Independent_Bid_Audit_Report.json",
+                        "audit_report",
+                        json.dumps(
+                            {"verdict": audit.verdict, "readiness_score": audit.readiness_score, "findings": audit.findings},
+                            sort_keys=True,
+                            indent=2,
+                        ).encode("utf-8"),
+                        audit.id,
+                    )
 
-            if approval:
                 _write_bytes(
                     "04_Human_Sign_Off_Certificate.json",
                     "approval_certificate",
@@ -340,6 +378,8 @@ class ExportService:
                             "decision": approval.decision,
                             "user_id": approval.user_id,
                             "user_name": approval.user_name,
+                            "user_role": approval.user_role,
+                            "proposal_version": proposal.current_version,
                             "signature_hash": approval.signature_hash,
                             "timestamp": approval.created_at.isoformat(),
                         },
@@ -349,64 +389,112 @@ class ExportService:
                     approval.id,
                 )
 
-            if fin:
+                if fin:
+                    _write_bytes(
+                        "05_Financial_BOQ_Summary.json",
+                        "financial_boq",
+                        json.dumps(
+                            {
+                                "currency": fin.currency,
+                                "subtotal": fin.subtotal,
+                                "total_price": fin.total_price,
+                                "line_items": [
+                                    {
+                                        "item_code": it.item_code,
+                                        "description": it.description,
+                                        "quantity": it.quantity,
+                                        "unit_price": it.unit_price,
+                                        "line_total": it.line_total,
+                                    }
+                                    for it in fin.line_items
+                                ],
+                            },
+                            sort_keys=True,
+                            indent=2,
+                        ).encode("utf-8"),
+                        fin.id,
+                    )
+
                 _write_bytes(
-                    "05_Financial_BOQ_Summary.json",
-                    "financial_boq",
+                    "06_Risk_And_Amendment_Register.json",
+                    "risk_amendment_register",
                     json.dumps(
-                        {"currency": fin.currency, "subtotal": fin.subtotal, "total_price": fin.total_price},
+                        {
+                            "risks": [{"id": r.id, "title": r.title, "level": r.risk_level, "status": r.status} for r in risks],
+                            "amendments": [{"id": a.id, "number": a.amendment_number, "materiality": a.materiality} for a in amendments],
+                        },
                         sort_keys=True,
                         indent=2,
                     ).encode("utf-8"),
-                    fin.id,
+                    tender.id,
                 )
 
-            _write_bytes(
-                "06_Risk_And_Amendment_Register.json",
-                "risk_amendment_register",
-                json.dumps(
-                    {
-                        "risks": [{"id": r.id, "title": r.title, "level": r.risk_level, "status": r.status} for r in risks],
-                        "amendments": [{"id": a.id, "number": a.amendment_number, "materiality": a.materiality} for a in amendments],
-                    },
-                    sort_keys=True,
-                    indent=2,
-                ).encode("utf-8"),
-                tender.id,
-            )
+                _write_bytes(
+                    "07_Bid_Readiness_Report.json",
+                    "readiness_report",
+                    json.dumps(
+                        {
+                            "assessment_id": readiness.id,
+                            "overall_status": readiness.overall_status,
+                            "passed_checks": readiness.passed_checks,
+                            "warnings": readiness.warnings,
+                        },
+                        sort_keys=True,
+                        indent=2,
+                    ).encode("utf-8"),
+                    readiness.id,
+                )
 
-            _write_bytes(
-                "07_Bid_Readiness_Report.json",
-                "readiness_report",
-                json.dumps(
-                    {
-                        "assessment_id": readiness.id,
-                        "overall_status": readiness.overall_status,
-                        "passed_checks": readiness.passed_checks,
-                        "warnings": readiness.warnings,
-                    },
-                    sort_keys=True,
-                    indent=2,
-                ).encode("utf-8"),
-                readiness.id,
-            )
+                _write_bytes(
+                    "08_Evidence_And_Citation_Manifest.json",
+                    "evidence_manifest",
+                    json.dumps(
+                        {
+                            "claim_lineages": [
+                                {
+                                    "id": lin.id,
+                                    "claim_text": lin.claim_text,
+                                    "evidence_id": lin.evidence_id,
+                                    "approval_status": lin.approval_status,
+                                }
+                                for lin in lineages
+                            ],
+                            "evidence_records": [
+                                {
+                                    "id": ev.id,
+                                    "title": ev.title,
+                                    "status": ev.status,
+                                    "reference_number": ev.reference_number,
+                                }
+                                for ev in evidences
+                            ],
+                        },
+                        sort_keys=True,
+                        indent=2,
+                    ).encode("utf-8"),
+                    proposal.id,
+                )
 
-            manifest_payload = {
-                "tender_id": tender.id,
-                "organization_id": ws.organization_id,
-                "workspace_id": ws.id,
-                "proposal_id": proposal.id,
-                "proposal_version": proposal.current_version,
-                "readiness_assessment_id": readiness.id,
-                "package_version": pkg_version,
-                "generated_at": datetime.now(timezone.utc).isoformat(),
-                "artifacts": artifacts_meta,
-            }
-            manifest_bytes = json.dumps(manifest_payload, sort_keys=True, indent=2).encode("utf-8")
-            manifest_sha256 = self._sha256_bytes(manifest_bytes)
-            zf.writestr("manifest.json", manifest_bytes)
+                manifest_payload = {
+                    "tender_id": tender.id,
+                    "organization_id": ws.organization_id,
+                    "workspace_id": ws.id,
+                    "proposal_id": proposal.id,
+                    "proposal_version": proposal.current_version,
+                    "readiness_assessment_id": readiness.id,
+                    "package_version": pkg_version,
+                    "generated_at": datetime.now(timezone.utc).isoformat(),
+                    "artifacts": artifacts_meta,
+                }
+                manifest_bytes = json.dumps(manifest_payload, sort_keys=True, indent=2).encode("utf-8")
+                manifest_sha256 = self._sha256_bytes(manifest_bytes)
+                zf.writestr("manifest.json", manifest_bytes)
 
-        os.replace(tmp_path, pkg_path)
+            os.replace(tmp_path, pkg_path)
+        finally:
+            if tmp_path.exists():
+                tmp_path.unlink()
+
         archive_sha256 = self._sha256_bytes(pkg_path.read_bytes())
 
         pkg = BidPackage(
@@ -435,7 +523,7 @@ class ExportService:
         return pkg
 
     def verify_package(self, db: Session, package_id: str) -> Dict[str, Any]:
-        """Verify archive SHA-256, manifest hash, and every artifact hash inside the ZIP."""
+        """Verify archive SHA-256, manifest hash, ZIP structure, and every artifact hash inside the ZIP."""
         pkg = db.query(BidPackage).filter(BidPackage.id == package_id).first()
         if not pkg:
             raise EntityNotFoundError(f"BidPackage '{package_id}' not found.")
@@ -452,19 +540,50 @@ class ExportService:
                 "reason": "Archive SHA-256 mismatch (tampering or corruption detected).",
             }
 
-        with zipfile.ZipFile(str(pkg_path), "r") as zf:
-            if "manifest.json" not in zf.namelist():
-                return {"package_id": pkg.id, "valid": False, "reason": "manifest.json missing from archive."}
-            manifest_bytes = zf.read("manifest.json")
-            if self._sha256_bytes(manifest_bytes) != pkg.manifest_sha256:
-                return {"package_id": pkg.id, "valid": False, "reason": "Manifest SHA-256 mismatch."}
-            manifest = json.loads(manifest_bytes.decode("utf-8"))
-            for art in manifest.get("artifacts", []):
-                name = art["artifact_name"]
-                if name not in zf.namelist():
-                    return {"package_id": pkg.id, "valid": False, "reason": f"Missing artifact '{name}'."}
-                if self._sha256_bytes(zf.read(name)) != art["sha256_hash"]:
-                    return {"package_id": pkg.id, "valid": False, "reason": f"Artifact hash mismatch for '{name}'."}
+        try:
+            with zipfile.ZipFile(str(pkg_path), "r") as zf:
+                names = zf.namelist()
+                if not names:
+                    return {"package_id": pkg.id, "valid": False, "reason": "Archive is empty."}
+                if len(names) != len(set(names)):
+                    return {"package_id": pkg.id, "valid": False, "reason": "Duplicate archive entries detected."}
+                for entry_name in names:
+                    if ".." in entry_name or entry_name.startswith("/") or "\\" in entry_name:
+                        return {"package_id": pkg.id, "valid": False, "reason": f"Unsafe archive path '{entry_name}'."}
+                if "manifest.json" not in names:
+                    return {"package_id": pkg.id, "valid": False, "reason": "manifest.json missing from archive."}
+
+                manifest_bytes = zf.read("manifest.json")
+                if self._sha256_bytes(manifest_bytes) != pkg.manifest_sha256:
+                    return {"package_id": pkg.id, "valid": False, "reason": "Manifest SHA-256 mismatch."}
+                manifest = json.loads(manifest_bytes.decode("utf-8"))
+
+                if (
+                    manifest.get("tender_id") != pkg.tender_id
+                    or manifest.get("organization_id") != pkg.organization_id
+                    or manifest.get("proposal_version") != pkg.proposal_version
+                    or manifest.get("readiness_assessment_id") != pkg.readiness_assessment_id
+                ):
+                    return {"package_id": pkg.id, "valid": False, "reason": "Manifest metadata mismatch with package record."}
+
+                expected_names = {"manifest.json"}
+                for art in manifest.get("artifacts", []):
+                    name = art["artifact_name"]
+                    expected_names.add(name)
+                    if name not in names:
+                        return {"package_id": pkg.id, "valid": False, "reason": f"Missing artifact '{name}'."}
+                    if self._sha256_bytes(zf.read(name)) != art["sha256_hash"]:
+                        return {"package_id": pkg.id, "valid": False, "reason": f"Artifact hash mismatch for '{name}'."}
+
+                extra_files = set(names) - expected_names
+                if extra_files:
+                    return {
+                        "package_id": pkg.id,
+                        "valid": False,
+                        "reason": f"Unexpected unreferenced archive entries: {sorted(extra_files)}",
+                    }
+        except (zipfile.BadZipFile, json.JSONDecodeError, KeyError, OSError) as exc:
+            return {"package_id": pkg.id, "valid": False, "reason": f"Malformed or corrupted package archive: {exc}"}
 
         return {
             "package_id": pkg.id,
@@ -472,7 +591,7 @@ class ExportService:
             "valid": True,
             "archive_sha256": pkg.archive_sha256,
             "manifest_sha256": pkg.manifest_sha256,
-            "note": "Cryptographic verification confirms package contents have not changed since generation; it does not transmit or certify external buyer receipt.",
+            "note": "Cryptographic verification confirms package contents have not changed since generation; it does not establish original author authenticity or external buyer receipt.",
         }
 
     def record_handover(
@@ -488,8 +607,12 @@ class ExportService:
         pkg = db.query(BidPackage).filter(BidPackage.id == package_id).first()
         if not pkg:
             raise EntityNotFoundError(f"BidPackage '{package_id}' not found.")
-        if pkg.status in ("REVOKED", "SUPERSEDED"):
+        if pkg.status in ("REVOKED", "SUPERSEDED", "HANDED_OVER"):
             raise SecurityError(f"Cannot hand over package in status '{pkg.status}'.")
+
+        verification = self.verify_package(db, package_id)
+        if not verification.get("valid"):
+            raise SecurityError(f"Handover blocked: package integrity check failed ({verification.get('reason')}).")
 
         pkg.status = "HANDED_OVER"
         record = BidHandoverRecord(
@@ -510,6 +633,8 @@ class ExportService:
         pkg = db.query(BidPackage).filter(BidPackage.id == package_id).first()
         if not pkg:
             raise EntityNotFoundError(f"BidPackage '{package_id}' not found.")
+        if pkg.status == "REVOKED":
+            raise SecurityError("Package is already revoked.")
         pkg.status = "REVOKED"
         pkg.revoked_reason = reason
         db.commit()

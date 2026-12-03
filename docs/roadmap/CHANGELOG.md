@@ -34,3 +34,15 @@
 - **Phase 14:** Extended `BidOutcomeService` & `bid_outcomes.py` with validation, provenance, append-only `BidOutcomeRevision`, `BidDebrief`, `BidLearningRecommendation` (human-reviewed), and `BidOutcomeWorkspaceView.tsx`.
 - **Migration:** `009_phase13_14_finalization_outcomes.py` verified (`upgrade` -> `downgrade` -> `re-upgrade` on SQLite).
 - **Verification Evidence:** `pytest tests -q` (165 passed), `ruff check backend` (0 violations), `frontend` `eslint`/`tsc`/`vite build` (0 errors).
+
+---
+
+## 2026-12-03 — Phases 13 & 14 Independent Audit & Hardening
+- **Original Reported Baseline:** 165 backend tests + frontend build (`VERIFIED`).
+- **Independently Reproduced Baseline:** 165 passed (`pytest tests -q`), `ruff check` 0 errors, frontend `eslint`/`tsc`/`vite build` clean.
+- **Defects Fixed (`BUG-1301`..`1308`, `BUG-1401`..`1406`):**
+  - Phase 13: Fixed fail-open readiness (missing `BidEvaluation`, missing required `FinancialProposal`, dangling/expired/cross-org evidence, stale `HumanApproval` predating `ProposalRevision`), added structured proposal fallback & evidence manifest, hardened `verify_package()` against corrupted/malformed/unexpected ZIPs, enforced integrity check & status guards on download/handover/revoke.
+  - Phase 14: Enforced ISO-4217 currency allowlist, contradictory outcome rejection, official verification trust model (`official_outcome_sources` or valid `CompanyEvidence`), `pending_reverification` on material corrections, append-only debrief revision history, eligible decided (`won + lost`) denominator & `Decimal` multi-currency grouping, honest descriptive statistical notices, and deduplicated learning recommendations.
+  - Frontend: Wired `BidReadinessView.tsx` and `BidOutcomeWorkspaceView.tsx` into `Sidebar.tsx` and `App.tsx`.
+- **New Verification Results:** `168 passed in 29.41s` (`pytest tests -q`), `ruff check` 0 errors, `eslint` (`LINT=0`), `tsc --noEmit` (`TSC=0`), `vite build` (`BUILD=0`), Alembic `009` upgrade/downgrade/re-upgrade verified on SQLite.
+- **Remaining Blockers:** Live Docker, PostgreSQL, Tesseract OCR, and headless browser E2E (`BLOCKED` in sandbox).

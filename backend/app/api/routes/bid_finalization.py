@@ -182,11 +182,20 @@ def download_bid_package(
     _role: str = Depends(require_role(Role.REVIEWER)),
 ):
     pkg = resolve_bid_package(db, principal, package_id)
-    if pkg.status == "REVOKED":
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Package has been revoked.")
-    pkg_path = Path(settings.STORAGE_LOCAL_PATH) / pkg.storage_key
+    if pkg.status in ("REVOKED", "SUPERSEDED"):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"Package cannot be downloaded in status '{pkg.status}'.")
+    base_dir = Path(settings.STORAGE_LOCAL_PATH).resolve()
+    pkg_path = (base_dir / pkg.storage_key).resolve()
+    if not str(pkg_path).startswith(str(base_dir)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid package storage path.")
     if not pkg_path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Package archive missing.")
+    verification = ExportService().verify_package(db, package_id)
+    if not verification.get("valid"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Package integrity verification failed: {verification.get('reason')}",
+        )
     return FileResponse(
         path=str(pkg_path),
         filename=f"bid_package_v{pkg.package_version}.zip",
@@ -203,6 +212,31 @@ def verify_bid_package(
 ) -> Dict[str, Any]:
     resolve_bid_package(db, principal, package_id)
     return {"status": "success", "verification": ExportService().verify_package(db, package_id)}
+
+
+@router.get("/bid-packages/{package_id}/handovers")
+def list_package_handovers(
+    package_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(authenticate_user),
+    _role: str = Depends(require_role(Role.VIEWER)),
+) -> Dict[str, Any]:
+    pkg = resolve_bid_package(db, principal, package_id)
+    return {
+        "status": "success",
+        "handovers": [
+            {
+                "id": h.id,
+                "package_id": h.package_id,
+                "handed_over_by_user_id": h.handed_over_by_user_id,
+                "recipient_name": h.recipient_name,
+                "handover_channel": h.handover_channel,
+                "notes": h.acknowledgement_notes,
+                "handed_over_at": h.handed_over_at.isoformat(),
+            }
+            for h in pkg.handovers
+        ],
+    }
 
 
 @router.post("/bid-packages/{package_id}/handover")
@@ -247,5 +281,10 @@ def revoke_bid_package(
     _role: str = Depends(require_role(Role.APPROVER)),
 ) -> Dict[str, Any]:
     resolve_bid_package(db, principal, package_id)
-    pkg = ExportService().revoke_package(db, package_id, payload.reason)
-    return {"status": "success", "package": _serialize_package(pkg)}
+    try:
+        pkg = ExportService().revoke_package(db, package_id, payload.reason)
+        return {"status": "success", "package": _serialize_package(pkg)}
+    except SecurityError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except EntityNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
