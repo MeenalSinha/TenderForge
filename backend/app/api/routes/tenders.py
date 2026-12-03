@@ -150,7 +150,7 @@ def analyze_tender(
     _role: str = Depends(require_role(Role.AUTHOR)),
 ) -> ResponseEnvelope[TenderAnalysisResponse]:
     extra_kwargs = payload.model_dump() if payload is not None else {}
-    result = asyncio.get_event_loop().run_until_complete(
+    result = asyncio.run(
         intel_service.analyze_tender(db=db, tender_id=tender_id, **extra_kwargs)
     )
     return ResponseEnvelope[TenderAnalysisResponse](
