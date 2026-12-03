@@ -22,12 +22,14 @@ def sanitize_filename(filename: str) -> str:
     """Strip path separators, null bytes, and non-safe characters."""
     if not filename:
         return "unnamed_document"
-    # Take basename only
-    base = Path(filename).name
+    # Normalize all path separators to forward slash, then take basename
+    # This handles both Unix (/) and Windows (\) path traversal attempts
+    normalized = filename.replace("\\", "/")
+    base = Path(normalized).name
     # Strip null bytes and control chars
     base = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", base)
-    # Strip directory navigation patterns
-    base = base.replace("..", "").replace("/", "").replace("\\", "")
+    # Strip any remaining directory navigation patterns
+    base = base.replace("..", "")
     # Keep alphanumeric, dot, underscore, dash, space
     clean = re.sub(r"[^\w\.\-\s]", "_", base).strip()
     return clean or "sanitized_document"
